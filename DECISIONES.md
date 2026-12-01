@@ -41,3 +41,7 @@ Decisiones que tomó Claude Code al construir el proyecto, para no detenerse a p
 - `reminder_created` lleva además `userPreRating` y `aiFailed` (si `/parse` falló, `aiSeverity` va vacío para no contar como acuerdo en el kappa).
 - Las pruebas de los repositorios usan DAOs falsos en memoria y un DataStore real en un archivo temporal (corren en la JVM, sin emulador).
 - En esta PC las pruebas de Gradle fallan si `GRADLE_USER_HOME` está en una ruta con acentos (`JESÚS…`). Desde la terminal se usa `GRADLE_USER_HOME=C:/AndroidProyectos/.gradle-home`.
+
+## Fase 5 · Voz
+- `AndroidSpeechController` usa `SpeechRecognizer` en es-MX con resultados parciales y RMS. Si el reconocedor termina con silencio pero hay texto parcial, se usa el parcial.
+- "Listo" detiene la escucha y espera el resultado final hasta 2 s; si no llega, usa el parcial.
