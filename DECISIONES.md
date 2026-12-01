@@ -18,3 +18,16 @@ Decisiones que tomó Claude Code al construir el proyecto, para no detenerse a p
 - Fondo oscuro de 02 y 11: `#0F172A`.
 - Íconos: Material Icons Extended (outlined), los más parecidos a los de Figma.
 - Componentes extra además de los de CLAUDE.md: `AvisameCard`, `PrimaryButton`, `SecondaryButton`, `TopBar`, `AiNote`, `AiBadge`, `StatusPill`, `FilterPill`, `OptionPill`, `IconBox`.
+
+## Fase 3 · Pantallas
+- Las pantallas son composables sin estado (`XxxScreen(state, callbacks)`) y cada una tiene su ViewModel con `StateFlow`. Los ViewModels se crean con `appViewModel { container, savedState -> ... }`.
+- Navegación con rutas de texto (`Routes`). Las pestañas (Inicio, Historial, Perfil) comparten la `BottomNav`.
+- El resultado de `/parse` pasa de 01/02 a 03 por `DraftHolder` (en el `AppContainer`), no por argumentos de navegación.
+- `AlertPlanner` se escribió desde esta fase porque 03 necesita los horarios de los canales; las pruebas llegan en la Fase 8. Recibe también la severidad (la regla del horario silencioso depende de ella).
+- El código de participante se pide siempre en 00 como opcional ("si te lo dieron"), así no hace falta un interruptor de "modo evaluación".
+- Permisos críticos (si faltan, 00 vuelve a aparecer): notificaciones, alarmas exactas y pantalla completa. Micrófono, batería y calendario no bloquean.
+- Evento extra `missing_fields` cuando `/parse` regresa campos faltantes (CLAUDE.md lo menciona en "Datos faltantes").
+- Historial: HOY = mismo día; ESTA SEMANA = misma semana lunes–domingo; MÁS ADELANTE = después; ANTERIORES = antes. "{n} recordatorios este mes" cuenta por `dueAt`.
+- 10 · Detalle: estado por canal = Programado si queda alguno programado, Enviado si ya se disparó alguno, si no Cancelado.
+- 06 · Editar nivel: la cantidad de notificaciones y los chips de "cuándo" siempre coinciden (`notifications = minutesBefore.size`). Al subir la cantidad se agrega la siguiente opción de `[0, 30, 60, 15, 10, 5, 120, 1440]`; al bajarla se quita la más lejana. "Restablecer" pone los valores por defecto en pantalla y se guardan con "Guardar".
+- El emulador no arranca en esta PC (driver de la Intel UHD 620), así que la revisión visual se hace en un teléfono real.
