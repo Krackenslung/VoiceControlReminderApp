@@ -31,3 +31,13 @@ Decisiones que tomó Claude Code al construir el proyecto, para no detenerse a p
 - 10 · Detalle: estado por canal = Programado si queda alguno programado, Enviado si ya se disparó alguno, si no Cancelado.
 - 06 · Editar nivel: la cantidad de notificaciones y los chips de "cuándo" siempre coinciden (`notifications = minutesBefore.size`). Al subir la cantidad se agrega la siguiente opción de `[0, 30, 60, 15, 10, 5, 120, 1440]`; al bajarla se quita la más lejana. "Restablecer" pone los valores por defecto en pantalla y se guardan con "Guardar".
 - El emulador no arranca en esta PC (driver de la Intel UHD 620), así que la revisión visual se hace en un teléfono real.
+
+## Fase 4 · Room, DataStore y repositorios
+- `RoomReminderRepository` es la única puerta para cambiar recordatorios: guarda, planea los avisos, los programa, escribe el calendario, sincroniza WhatsApp con el backend y registra los eventos de evaluación. Lo externo va detrás de interfaces (`AlertScheduler`, `CalendarWriter`, `RemoteReminders`) para poder probarlo con fakes.
+- Editar un recordatorio vuelve a planear con su `levelConfigSnapshot` (criterio 3). Cambiar su nivel toma la configuración actual del nivel nuevo y la guarda como nuevo snapshot.
+- Al completar, eliminar o vencer, los avisos programados quedan como CANCELADO (se conservan para el historial y la evaluación). Al editar, los programados se borran y se crean de nuevo.
+- Completar no borra el evento del calendario (ya pasó); eliminar sí lo borra.
+- Si el backend no acepta los envíos de WhatsApp, `whatsappSynced` queda en falso y se reintenta al abrir la app.
+- `reminder_created` lleva además `userPreRating` y `aiFailed` (si `/parse` falló, `aiSeverity` va vacío para no contar como acuerdo en el kappa).
+- Las pruebas de los repositorios usan DAOs falsos en memoria y un DataStore real en un archivo temporal (corren en la JVM, sin emulador).
+- En esta PC las pruebas de Gradle fallan si `GRADLE_USER_HOME` está en una ruta con acentos (`JESÚS…`). Desde la terminal se usa `GRADLE_USER_HOME=C:/AndroidProyectos/.gradle-home`.
