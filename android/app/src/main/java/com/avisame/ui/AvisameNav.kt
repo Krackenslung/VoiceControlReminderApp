@@ -147,10 +147,9 @@ private fun OnboardingRoute(nav: NavHostController) {
     val scope = rememberCoroutineScope()
     val s by c.settings.settings.collectAsStateWithLifecycle(null)
     val settings = s ?: return
-    OnboardingScreen(settings.userName, settings.participantId) { name, participant ->
+    OnboardingScreen(settings.userName) { name ->
         scope.launch {
             c.settings.setUserName(name)
-            c.settings.setParticipantId(participant)
             c.settings.setOnboardingDone(true)
             nav.navigate(Routes.HOME) { popUpTo(Routes.ONBOARDING) { inclusive = true } }
         }
@@ -196,7 +195,6 @@ private fun ConfirmRoute(nav: NavHostController) {
         state = state,
         canSave = state.canSave(),
         onBack = { nav.popBackStack() },
-        onPreRate = vm::preRate,
         onOpenSheet = vm::openSheet,
         onCloseSheet = vm::closeSheet,
         onApplySeverity = vm::applySeverity,
@@ -240,11 +238,10 @@ private fun ProfileRoute(nav: NavHostController, modifier: Modifier, show: (Stri
         if (r.values.all { it }) scope.launch { calendars = vm.calendars() }
     }
     LaunchedEffect(vm) { vm.messages.collect(show) }
-    LaunchedEffect(vm) { vm.share.collect { context.startActivity(Intent.createChooser(it, "Exportar datos").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
 
     ProfileScreen(
         s = s, system = system,
-        onName = vm::setName, onParticipant = vm::setParticipant,
+        onName = vm::setName,
         onWhatsapp = { nav.navigate(Routes.WHATSAPP) },
         onWhatsappDisconnect = vm::disconnectWhatsapp,
         onCalendar = {
@@ -254,8 +251,6 @@ private fun ProfileRoute(nav: NavHostController, modifier: Modifier, show: (Stri
         onExactAlarms = { runCatching { context.startActivity(Permissions.settingsIntent(context, AppPermission.EXACT_ALARMS)) } },
         onLevel = { nav.navigate(Routes.level(it.name)) },
         onQuietEnabled = vm::setQuietEnabled, onQuietStart = vm::setQuietStart, onQuietEnd = vm::setQuietEnd,
-        onAskInsistence = vm::setAskInsistence, onBlind = vm::setBlindRating,
-        onExport = vm::export, onClear = vm::clearEvaluation,
         modifier = modifier,
     )
 

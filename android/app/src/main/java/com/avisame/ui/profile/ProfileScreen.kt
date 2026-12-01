@@ -19,15 +19,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.QuestionAnswer
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -66,7 +61,6 @@ fun ProfileScreen(
     s: Settings,
     system: SystemStatus,
     onName: (String) -> Unit,
-    onParticipant: (String) -> Unit,
     onWhatsapp: () -> Unit,
     onWhatsappDisconnect: () -> Unit,
     onCalendar: () -> Unit,
@@ -75,10 +69,6 @@ fun ProfileScreen(
     onQuietEnabled: (Boolean) -> Unit,
     onQuietStart: (Int) -> Unit,
     onQuietEnd: (Int) -> Unit,
-    onAskInsistence: (Boolean) -> Unit,
-    onBlind: (Boolean) -> Unit,
-    onExport: () -> Unit,
-    onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
@@ -139,36 +129,13 @@ fun ProfileScreen(
             }
         }
 
-        Section("Evaluación")
-        SettingsGroup {
-            SettingRow("Código de participante", icon = Icons.Outlined.Badge, onClick = { dialog = "participant" }) {
-                Text(s.participantId.ifBlank { "Sin código" }, style = AvisameType.Secondary)
-            }
-            SettingRow("Preguntar qué tal la insistencia", icon = Icons.Outlined.QuestionAnswer, subtitle = "Al terminar cada recordatorio") {
-                AvisameSwitch(s.askInsistence, onAskInsistence)
-            }
-            SettingRow("Elegir mi nivel antes de ver el de la IA", icon = Icons.Outlined.VisibilityOff) {
-                AvisameSwitch(s.blindRating, onBlind)
-            }
-            SettingRow("Exportar datos (CSV)", icon = Icons.Outlined.FileDownload, onClick = onExport) { Chevron() }
-            SettingRow("Borrar datos de evaluación", icon = Icons.Outlined.DeleteOutline, onClick = { dialog = "clear" }) { Chevron() }
-        }
         Spacer(Modifier.height(24.dp))
     }
 
     when (dialog) {
         "name" -> TextDialog("Tu nombre", s.userName, { onName(it); dialog = null }, { dialog = null })
-        "participant" -> TextDialog("Código de participante", s.participantId, { onParticipant(it); dialog = null }, { dialog = null })
         "qstart" -> TimePickerDialogM3(LocalTime.of(s.quietHours.startMinutes / 60, s.quietHours.startMinutes % 60), { dialog = null }) { onQuietStart(it.hour * 60 + it.minute); dialog = null }
         "qend" -> TimePickerDialogM3(LocalTime.of(s.quietHours.endMinutes / 60, s.quietHours.endMinutes % 60), { dialog = null }) { onQuietEnd(it.hour * 60 + it.minute); dialog = null }
-        "clear" -> AlertDialog(
-            onDismissRequest = { dialog = null },
-            title = { Text("¿Borrar datos de evaluación?") },
-            text = { Text("Se borran los eventos y las respuestas de insistencia. Tus recordatorios se quedan.") },
-            confirmButton = { TextButton({ onClear(); dialog = null }) { Text("Borrar", color = AvisameColors.Danger) } },
-            dismissButton = { TextButton({ dialog = null }) { Text("Cancelar") } },
-            containerColor = AvisameColors.Card,
-        )
         "wa" -> AlertDialog(
             onDismissRequest = { dialog = null },
             title = { Text("WhatsApp conectado") },

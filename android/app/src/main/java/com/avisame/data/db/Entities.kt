@@ -40,7 +40,6 @@ data class AlertEntity(
 @Entity(tableName = "evaluation_events", indices = [Index("reminderId"), Index("type")])
 data class EvaluationEventEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val participantId: String,
     val reminderId: String?,
     val type: String,
     val at: Long,

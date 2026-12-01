@@ -6,7 +6,6 @@ import kotlinx.serialization.json.JsonElement
 object EventType {
     const val REMINDER_CREATED = "reminder_created"
     const val LEVEL_CHANGED = "level_changed"
-    const val USER_PRE_RATING = "user_pre_rating"
     const val ALERT_FIRED = "alert_fired"
     const val ALERT_ACTION = "alert_action"
     const val REMINDER_COMPLETED = "reminder_completed"
@@ -17,7 +16,7 @@ object EventType {
     const val MISSING_FIELDS = "missing_fields"
 }
 
-/** Writes evaluation events. Always on, tagged with the participant code (empty if none). */
+/** Writes evaluation events. Always on. */
 interface EventLogger {
     suspend fun log(type: String, reminderId: String?, payload: Map<String, JsonElement>)
 }

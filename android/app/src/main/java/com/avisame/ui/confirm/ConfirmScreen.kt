@@ -66,7 +66,6 @@ fun ConfirmScreen(
     state: ConfirmState,
     canSave: Boolean,
     onBack: () -> Unit,
-    onPreRate: (Severity) -> Unit,
     onOpenSheet: (ConfirmSheet) -> Unit,
     onCloseSheet: () -> Unit,
     onApplySeverity: (Severity) -> Unit,
@@ -87,7 +86,7 @@ fun ConfirmScreen(
                     CircularProgressIndicator(color = AvisameColors.Indigo)
                 }
                 state.manual -> ManualForm(state, onTitle, onDueAt, onManualSeverity)
-                else -> AiContent(state, onPreRate, onOpenSheet)
+                else -> AiContent(state, onOpenSheet)
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -117,7 +116,7 @@ fun ConfirmScreen(
 }
 
 @Composable
-private fun AiContent(state: ConfirmState, onPreRate: (Severity) -> Unit, onOpenSheet: (ConfirmSheet) -> Unit) {
+private fun AiContent(state: ConfirmState, onOpenSheet: (ConfirmSheet) -> Unit) {
     AiBadge("La IA interpretó tu solicitud")
     Spacer(Modifier.height(12.dp))
     AvisameCard(Modifier.fillMaxWidth()) {
@@ -151,26 +150,11 @@ private fun AiContent(state: ConfirmState, onPreRate: (Severity) -> Unit, onOpen
                 Column(Modifier.weight(1f)) {
                     Text("Importancia", style = AvisameType.Caption)
                     Spacer(Modifier.height(4.dp))
-                    if (state.awaitingPreRating) Text("Elige tu nivel primero", style = AvisameType.Secondary)
-                    else state.severity?.let { SeverityChip(it) }
+                    state.severity?.let { SeverityChip(it) }
                 }
-                if (!state.awaitingPreRating) LinkText("Cambiar", { onOpenSheet(ConfirmSheet.CHANGE_IMPORTANCE) })
+                LinkText("Cambiar", { onOpenSheet(ConfirmSheet.CHANGE_IMPORTANCE) })
             }
         }
-    }
-
-    if (state.awaitingPreRating) {
-        Spacer(Modifier.height(16.dp))
-        AvisameCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
-                Text("¿Qué tan importante es para ti?", style = AvisameType.Section)
-                Spacer(Modifier.height(4.dp))
-                Text("Elige antes de ver lo que sugiere la IA.", style = AvisameType.Secondary)
-                Spacer(Modifier.height(12.dp))
-                SeverityPicker(state.userPreRating, onPreRate)
-            }
-        }
-        return
     }
 
     Spacer(Modifier.height(16.dp))
@@ -235,6 +219,6 @@ private fun ConfirmPreview() = AvisameTheme {
             explanation = "La marqué como Crítica porque dijiste “muy importante” y es un pago con fecha.",
             channels = LevelText.channelLines(due, cfg, emptyList(), true),
         ),
-        true, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {},
+        true, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {},
     )
 }

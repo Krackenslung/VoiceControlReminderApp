@@ -17,7 +17,6 @@ data class NewReminder(
     val inputMode: InputMode,
     val missingFields: List<String> = emptyList(),
     val parseLatencyMs: Long? = null,
-    val userPreRating: Severity? = null,
     val aiFailed: Boolean = false,
 )
 

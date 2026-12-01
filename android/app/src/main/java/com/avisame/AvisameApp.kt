@@ -40,9 +40,7 @@ class AppContainer(val context: Context) {
     val parseService = ParseService(parser)
     val drafts = DraftHolder()
     val whatsapp: WhatsappRepository = FakeWhatsappRepository()
-    val profileActions = object : ProfileActions {
-        override suspend fun clearEvaluation() = evaluation.clear()
-    }
+    val profileActions = object : ProfileActions {}
 }
 
 class AvisameApp : Application() {

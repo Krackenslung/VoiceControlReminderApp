@@ -39,9 +39,6 @@ data class ConfirmState(
     val explanation: String = "",
     val missing: List<String> = emptyList(),
     val latencyMs: Long? = null,
-    /** Blind mode: the user picks a level before seeing the AI's. */
-    val awaitingPreRating: Boolean = false,
-    val userPreRating: Severity? = null,
     val levels: Map<Severity, LevelConfig> = LevelConfig.defaults(),
     val channels: List<LevelText.ChannelLine> = emptyList(),
     val pastDate: Boolean = false,
@@ -52,7 +49,7 @@ data class ConfirmState(
 enum class ConfirmSheet { CHANGE_IMPORTANCE, EDIT, MISSING }
 
 fun ConfirmState.canSave(): Boolean =
-    !loading && title.isNotBlank() && dueAt != null && severity != null && !pastDate && !saving && !awaitingPreRating
+    !loading && title.isNotBlank() && dueAt != null && severity != null && !pastDate && !saving
 
 class ConfirmViewModel(
     private val drafts: DraftHolder,
@@ -102,7 +99,6 @@ class ConfirmViewModel(
                         explanation = p.explanation,
                         missing = p.missing,
                         latencyMs = outcome.latencyMs,
-                        awaitingPreRating = current.blindRating,
                         sheet = if (p.missing.isNotEmpty() || p.dueAt == null) ConfirmSheet.MISSING else null,
                     )
                 }
@@ -132,10 +128,6 @@ class ConfirmViewModel(
         }
     }
 
-    fun preRate(s: Severity) {
-        _state.update { it.copy(userPreRating = s, awaitingPreRating = false) }
-        viewModelScope.launch { logger.log(EventType.USER_PRE_RATING, null, mapOf("userSeverity" to JsonPrimitive(s.name))) }
-    }
 
     fun openSheet(sheet: ConfirmSheet) = _state.update { it.copy(sheet = sheet) }
     fun closeSheet() = _state.update { it.copy(sheet = null) }
@@ -183,7 +175,6 @@ class ConfirmViewModel(
                     inputMode = st.inputMode,
                     missingFields = st.missing,
                     parseLatencyMs = st.latencyMs,
-                    userPreRating = st.userPreRating,
                     aiFailed = st.aiSeverity == null,
                 ),
             )

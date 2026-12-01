@@ -24,7 +24,7 @@ Decisiones que tomó Claude Code al construir el proyecto, para no detenerse a p
 - Navegación con rutas de texto (`Routes`). Las pestañas (Inicio, Historial, Perfil) comparten la `BottomNav`.
 - El resultado de `/parse` pasa de 01/02 a 03 por `DraftHolder` (en el `AppContainer`), no por argumentos de navegación.
 - `AlertPlanner` se escribió desde esta fase porque 03 necesita los horarios de los canales; las pruebas llegan en la Fase 8. Recibe también la severidad (la regla del horario silencioso depende de ella).
-- El código de participante se pide siempre en 00 como opcional ("si te lo dieron"), así no hace falta un interruptor de "modo evaluación".
+- (Reemplazado el 30 nov: ver "Cambio · Evaluación sin interfaz".)
 - Permisos críticos (si faltan, 00 vuelve a aparecer): notificaciones, alarmas exactas y pantalla completa. Micrófono, batería y calendario no bloquean.
 - Evento extra `missing_fields` cuando `/parse` regresa campos faltantes (CLAUDE.md lo menciona en "Datos faltantes").
 - Historial: HOY = mismo día; ESTA SEMANA = misma semana lunes–domingo; MÁS ADELANTE = después; ANTERIORES = antes. "{n} recordatorios este mes" cuenta por `dueAt`.
@@ -45,3 +45,9 @@ Decisiones que tomó Claude Code al construir el proyecto, para no detenerse a p
 ## Fase 5 · Voz
 - `AndroidSpeechController` usa `SpeechRecognizer` en es-MX con resultados parciales y RMS. Si el reconocedor termina con silencio pero hay texto parcial, se usa el parcial.
 - "Listo" detiene la escucha y espera el resultado final hasta 2 s; si no llega, usa el parcial.
+
+## Cambio · Evaluación sin interfaz (pedido por Jesus, 30 nov 2026)
+- Se quitó el código de participante de todo el proyecto: campo en 00, fila en Perfil, ajuste en DataStore y columna `participantId` de `evaluation_events`. Room pasa a la versión 2 con una migración automática que borra esa columna, así no se pierden datos en teléfonos que ya tenían la app.
+- Se quitó toda la interfaz de evaluación: la sección EVALUACIÓN de Perfil (preguntar insistencia, modo ciego, exportar CSV, borrar datos), la pantalla 12 y el paso de "elige tu nivel antes de ver el de la IA" en 03. También sus ajustes en DataStore.
+- Los eventos (`reminder_created`, `level_changed`, `alert_fired`, etc.) se siguen registrando por dentro. Las tablas `evaluation_events` y `feedback` se quedan (la de feedback queda sin uso).
+- Pendiente de Jesus: cómo sacar los datos del teléfono sin botón de exportar.

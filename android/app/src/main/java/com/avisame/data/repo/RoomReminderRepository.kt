@@ -80,7 +80,6 @@ class RoomReminderRepository(
                 "changedLevel" to JsonPrimitive(!draft.aiFailed && draft.aiSeverity != draft.severity),
                 "missingFields" to JsonArray(draft.missingFields.map(::JsonPrimitive)),
                 "parseLatencyMs" to (draft.parseLatencyMs?.let(::JsonPrimitive) ?: JsonNull),
-                "userPreRating" to (draft.userPreRating?.let { JsonPrimitive(it.name) } ?: JsonNull),
                 "aiFailed" to JsonPrimitive(draft.aiFailed),
                 "levelConfig" to json.encodeToJsonElement(config),
             ),

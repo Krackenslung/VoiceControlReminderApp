@@ -24,7 +24,6 @@ class EvaluationRepository(
         runCatching {
             dao.insert(
                 EvaluationEventEntity(
-                    participantId = settings.current().participantId,
                     reminderId = reminderId,
                     type = type,
                     at = now(),
@@ -53,6 +52,5 @@ class EvaluationRepository(
     suspend fun clear() {
         dao.clear()
         dao.clearFeedback()
-        settings.clearFeedbackPrompted()
     }
 }

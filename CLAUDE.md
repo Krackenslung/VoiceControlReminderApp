@@ -29,7 +29,7 @@ App de Android de recordatorios por voz. El usuario dicta (o escribe) lo que qui
 | Arquitectura | MVVM (ViewModel + StateFlow), repositorios, inyección manual con un `AppContainer` (sin Hilt) |
 | Navegación | Navigation Compose |
 | BD local | Room |
-| Preferencias | DataStore (configuración de niveles, número de WhatsApp, modo evaluación) |
+| Preferencias | DataStore (configuración de niveles, número de WhatsApp, horario silencioso, calendario) |
 | HTTP | Retrofit + kotlinx.serialization |
 | Voz a texto | `SpeechRecognizer` de Android, idioma `es-MX` |
 | Avisos | `AlarmManager` (`setAlarmClock` para alarmas, `setExactAndAllowWhileIdle` para notificaciones) |
@@ -64,11 +64,10 @@ avisame/
 │       │   ├── listening/        # 02 · Escuchando
 │       │   ├── confirm/          # 03 · Confirmar + 07 · Cambiar importancia (sheet) + datos faltantes
 │       │   ├── history/          # 04 · Historial + 10 · Detalle del recordatorio
-│       │   ├── profile/          # 05 · Perfil y ajustes + sección Evaluación
+│       │   ├── profile/          # 05 · Perfil y ajustes
 │       │   ├── levels/           # 06 · Editar nivel
 │       │   ├── whatsapp/         # 08 · Conectar WhatsApp, 09 · Verificar número
 │       │   ├── alarm/            # 11 · Alarma sonando (Activity de pantalla completa)
-│       │   └── feedback/         # 12 · ¿Qué tal la insistencia? (sheet)
 │       ├── domain/               # Reminder, Severity, LevelConfig, Channel, AlertPlan
 │       ├── data/
 │       │   ├── db/               # Room: entidades, DAOs, AppDatabase
@@ -149,7 +148,6 @@ Pon todo en `ui/theme/`. No escribas colores sueltos dentro de las pantallas.
 - CONEXIONES: WhatsApp (→ 08, o "Conectado"), Google Calendar (pide permiso y deja elegir el calendario), Alarmas del sistema (estado del permiso de alarmas exactas)
 - CÓMO AVISAR SEGÚN IMPORTANCIA: 4 filas → 06
 - GENERAL: Idioma de voz (Español (MX)), Horario silencioso (switch + hora de inicio y fin, por defecto 22:00–07:00)
-- **EVALUACIÓN** (no está en Figma, mismo estilo de filas): código de participante, "Preguntar qué tal la insistencia" (switch, encendido por defecto), "Elegir mi nivel antes de ver el de la IA" (switch, apagado por defecto), "Exportar datos (CSV)", "Borrar datos de evaluación"
 
 **06 · Editar nivel**, sin nav
 - Atrás + "Nivel" + chip
@@ -181,7 +179,7 @@ Pon todo en `ui/theme/`. No escribas colores sueltos dentro de las pantallas.
 5. Sin ahorro de batería (`ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`), con un texto que explique que en Samsung y Xiaomi sin esto la alarma puede no sonar
 6. Calendario (opcional)
 
-Al final pide el nombre del usuario y, si está activo el modo evaluación, el código de participante. Botón **Empezar**.
+Al final pide el nombre del usuario. Botón **Empezar**.
 
 **Datos faltantes (en 03)**: si `/parse` regresa `faltan`, antes de mostrar 03 aparece un sheet "Me falta {la fecha | la hora | la fecha y la hora}" con los pickers. Se registra en evaluación como `missing_fields`.
 
@@ -189,11 +187,7 @@ Al final pide el nombre del usuario y, si está activo el modo evaluación, el c
 
 **11 · Alarma sonando**: Activity de pantalla completa que se ve con el teléfono bloqueado (`showWhenLocked`, `turnScreenOn`). Fondo oscuro, hora grande, título del recordatorio, chip. Botones **Ya lo hice** (lo completa) y **Posponer 10 min**. El sonido es el tono de alarma del sistema en bucle (`AudioAttributes.USAGE_ALARM`) más vibración, hasta que el usuario toque un botón. Si nadie responde en 5 min, deja de sonar y queda la notificación.
 
-**12 · ¿Qué tal la insistencia?**: sheet que aparece al abrir la app después de que un recordatorio se completó o venció, si "Preguntar qué tal la insistencia" está activo. Se pregunta una vez por recordatorio.
-- "¿Cómo te pareció la cantidad de avisos para *{título}*?" → **Muy pocos / Adecuados / Demasiados**
-- "¿Qué tan importante era para ti?" → los 4 chips
-- Opcional: "¿Te sirvió para no olvidarlo?" → Sí / No
-- **Enviar** y "Omitir"
+**12 · ¿Qué tal la insistencia?**: eliminada (decisión de Jesus, 30 nov 2026). No hay ninguna pantalla de evaluación en la app.
 
 ---
 
@@ -232,7 +226,6 @@ enum class InputMode { VOZ, TEXTO }
 
 @Entity data class EvaluationEventEntity(
   @PrimaryKey(autoGenerate = true) val id: Long = 0,
-  val participantId: String,
   val reminderId: String?,
   val type: String,                       // ver "Eventos" en Evaluación
   val at: Long,
@@ -409,33 +402,29 @@ TZ=America/Tijuana
 
 ## Evaluación (tesis)
 
-La app registra todo en `EvaluationEventEntity`, siempre (no solo en modo evaluación). Cada evento lleva el `participantId` (vacío si no hay).
+La app registra todo en `EvaluationEventEntity`, siempre, sin código de participante.
+
+**Decisión de Jesus (30 nov 2026): la evaluación no tiene interfaz.** Se quitaron la sección EVALUACIÓN de Perfil, la pantalla 12, el modo ciego ("Elegir mi nivel antes de ver el de la IA") y el código de participante. Los eventos se siguen registrando por dentro. No agregues pantallas, switches ni botones de evaluación.
 
 ### Eventos
 | type | Cuándo | payload |
 |---|---|---|
 | `reminder_created` | al guardar | `inputMode`, `originalText`, `aiSeverity`, `finalSeverity`, `changedLevel`, `missingFields`, `parseLatencyMs`, `levelConfig` |
 | `level_changed` | en 07 o en el detalle | `from`, `to`, `where` (`confirm` \| `detail`) |
-| `user_pre_rating` | si está activo "Elegir mi nivel antes de ver el de la IA" | `userSeverity` (se elige en 03 antes de mostrar el chip de la IA) |
 | `alert_fired` | en cada aviso | `alertType`, `scheduledAt`, `firedAt`, `index` (1..n) |
 | `alert_action` | Hecho / Posponer / Apagar | `action`, `alertType`, `secondsSinceFired` |
 | `reminder_completed` | al completar | `via` (`app` \| `notificacion` \| `alarma` \| `whatsapp`), `alertsBeforeCompletion`, `minutesFromDue` |
 | `reminder_expired` | al vencer | `alertsFired` |
-| `feedback` | en 12 | `insistence`, `userImportance`, `helped` |
 | `ai_error` | error de `/parse` | `code` |
 | `level_config_changed` | en 06 | `level`, `before`, `after` |
 
 ### Exportar
-- Perfil › Evaluación › **Exportar datos (CSV)** genera dos archivos y los comparte con `ACTION_SEND` (FileProvider):
-  - `avisame_{participante}_recordatorios.csv`: una fila por recordatorio: `participant_id, reminder_id, created_at, input_mode, original_text, ai_severity, user_pre_rating, final_severity, changed_level, missing_fields, parse_latency_ms, due_at, status, completed_via, alerts_fired, alerts_before_completion, minutes_from_due, feedback_insistence, feedback_user_importance, feedback_helped`
-  - `avisame_{participante}_eventos.csv`: todos los eventos crudos
-- Fechas en ISO 8601 con zona horaria. Severidades como texto **y** como número (BAJA=1 … CRITICA=4), para calcular el kappa ponderado.
-- **Borrar datos de evaluación** pide confirmación y borra eventos y feedback, no los recordatorios.
+- **Pendiente (decide Jesus):** cómo se sacan los datos del teléfono, ya que no hay botón de exportar. Hasta entonces no construyas exportación con interfaz.
+- Formato previsto si se exporta: `avisame_recordatorios.csv` (una fila por recordatorio: `reminder_id, created_at, input_mode, original_text, ai_severity, final_severity, changed_level, missing_fields, parse_latency_ms, due_at, status, completed_via, alerts_fired, alerts_before_completion, minutes_from_due`) y `avisame_eventos.csv` (eventos crudos). Fechas en ISO 8601 con zona horaria. Severidades como texto **y** como número (BAJA=1 … CRITICA=4).
 
 ### Para el análisis
-- Concordancia IA–usuario: `ai_severity` contra `user_pre_rating` (si se usó el modo ciego) o contra `final_severity`, más `feedback_user_importance`.
-- Insistencia percibida: distribución de `feedback_insistence` por nivel.
-- Incluye `analysis/README.md` con un script `analysis/kappa.py` (pandas + scikit-learn, `cohen_kappa_score(weights="quadratic")` y `"linear"`) que lee los CSV y saca: kappa ponderado, matriz de confusión IA vs usuario y la tabla de insistencia por nivel.
+- Concordancia IA–usuario: `ai_severity` contra `final_severity` (sin modo ciego ni feedback, es la única comparación disponible).
+- Incluye `analysis/README.md` con un script `analysis/kappa.py` (pandas + scikit-learn, `cohen_kappa_score(weights="quadratic")` y `"linear"`) que lee los CSV y saca: kappa ponderado y matriz de confusión IA vs usuario.
 
 ---
 
@@ -452,7 +441,7 @@ Agrega `<queries>` con `android.speech.RecognitionService` para que `SpeechRecog
 4. Si cambio el nivel en 07, los canales de 03 se actualizan y se registra `level_changed`.
 5. Al reiniciar el teléfono, los avisos pendientes siguen programados.
 6. Al marcar como hecho (en la app, en la notificación, en la alarma o por WhatsApp), se cancelan los avisos que faltan.
-7. El CSV exportado trae una fila por recordatorio, con `ai_severity` y `final_severity`.
+7. Los eventos de evaluación quedan registrados (`reminder_created` con `aiSeverity` y `finalSeverity`). La exportación está pendiente de definir.
 8. Sin red, la app no se cae y deja crear el recordatorio a mano.
 9. El backend en modo simulado deja probar todo el flujo de WhatsApp, incluida la verificación con `123456`.
 
@@ -476,7 +465,7 @@ Deja en `PRUEBAS.md` una lista de pruebas manuales en un teléfono real (Samsung
 | 10 | Configuración de niveles (06) y cambio de nivel (07) | criterios 3 y 4 |
 | 11 | Google Calendar | se crea, edita y borra el evento |
 | 12 | Backend WhatsApp (verificación, envíos, webhook, modo simulado) + pantallas 08/09 | criterio 9 |
-| 13 | Evaluación: eventos, feedback (12), exportar CSV, `analysis/kappa.py` | criterio 7 |
+| 13 | Evaluación sin interfaz: revisar que todos los eventos se registren, `CsvExporter` sin UI, `analysis/kappa.py` | criterio 7 |
 | 14 | Docker del backend, `PRUEBAS.md`, README con cómo correr todo | se puede instalar el APK y usarlo con el backend desplegado |
 
 Si el tiempo no alcanza, este es el orden de lo que se puede recortar: primero Google Calendar, luego el webhook de "listo", luego la búsqueda del historial. **No se recorta**: la alarma, el `AlertPlanner`, el registro de evaluación ni el CSV.
@@ -498,6 +487,6 @@ Si el tiempo no alcanza, este es el orden de lo que se puede recortar: primero G
 6. Fecha límite: 16 de diciembre de 2026.
 
 ## Pendiente (no bloquea el desarrollo)
-- La metodología de la tesis todavía no define cuál comparación cuenta para el kappa (nivel elegido antes de ver a la IA, nivel final o importancia en el feedback). Por eso la app registra las tres.
+- Cómo sacar los datos de evaluación del teléfono (no hay botón de exportar).
 - Número de participantes y solicitudes por participante: no cambian el código.
 - La pantalla 01 del Figma ya no tiene la lista "Próximos"; no la agregues.

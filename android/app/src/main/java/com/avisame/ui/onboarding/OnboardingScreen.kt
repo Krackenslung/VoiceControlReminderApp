@@ -67,8 +67,7 @@ private fun AppPermission.icon(): ImageVector = when (this) {
 @Composable
 fun OnboardingScreen(
     initialName: String,
-    initialParticipant: String,
-    onFinish: (name: String, participant: String) -> Unit,
+    onFinish: (name: String) -> Unit,
 ) {
     val context = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
@@ -77,7 +76,6 @@ fun OnboardingScreen(
     val settingsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { tick++ }
 
     var name by rememberSaveable { mutableStateOf(initialName) }
-    var participant by rememberSaveable { mutableStateOf(initialParticipant) }
 
     val perms = AppPermission.entries.filter { Permissions.applies(it) }
     val status = remember(tick) { perms.associateWith { Permissions.granted(context, it) } }
@@ -120,12 +118,6 @@ fun OnboardingScreen(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 colors = fieldColors(), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                participant, { participant = it }, label = { Text("Código de participante (si te lo dieron)") }, singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-                colors = fieldColors(), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
-            )
             Spacer(Modifier.height(16.dp))
         }
         Column(Modifier.padding(horizontal = Dimens.ScreenPadding, vertical = 12.dp)) {
@@ -133,7 +125,7 @@ fun OnboardingScreen(
                 "Falta permitir notificaciones, alarmas exactas o pantalla completa: sin eso los avisos pueden no llegar.",
                 style = AvisameType.Caption, color = AvisameColors.Danger, modifier = Modifier.padding(bottom = 8.dp),
             )
-            PrimaryButton("Empezar", { onFinish(name, participant) }, Modifier.fillMaxWidth(), enabled = name.isNotBlank())
+            PrimaryButton("Empezar", { onFinish(name) }, Modifier.fillMaxWidth(), enabled = name.isNotBlank())
         }
     }
 }
