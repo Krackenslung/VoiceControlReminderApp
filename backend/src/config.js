@@ -1,0 +1,45 @@
+import 'dotenv/config';
+import { z } from 'zod';
+
+// Strip inline comments like "mock   # real | mock" copied from .env.example.
+const clean = (v) => (typeof v === 'string' ? v.replace(/\s+#.*$/, '').trim() : v);
+
+const schema = z
+  .object({
+    PORT: z.coerce.number().int().default(3000),
+    APP_API_KEY: z.string().min(1, 'APP_API_KEY is required'),
+    GEMINI_API_KEY: z.string().default(''),
+    GEMINI_MODEL: z.string().default('gemini-3.7-flash'),
+    GEMINI_MODE: z.enum(['real', 'mock']).default('mock'),
+    WHATSAPP_MODE: z.enum(['real', 'mock']).default('mock'),
+    WHATSAPP_TOKEN: z.string().default(''),
+    WHATSAPP_PHONE_NUMBER_ID: z.string().default(''),
+    WHATSAPP_APP_SECRET: z.string().default(''),
+    WHATSAPP_VERIFY_TOKEN: z.string().default(''),
+    WHATSAPP_TEMPLATE_REMINDER: z.string().default('recordatorio_avisame'),
+    WHATSAPP_TEMPLATE_CODE: z.string().default('codigo_avisame'),
+    WHATSAPP_TEMPLATE_LANG: z.string().default('es_MX'),
+    DB_PATH: z.string().default('./data/avisame.db'),
+    TZ: z.string().default('America/Tijuana'),
+  })
+  .superRefine((c, ctx) => {
+    if (c.GEMINI_MODE === 'real' && !c.GEMINI_API_KEY) {
+      ctx.addIssue({ code: 'custom', path: ['GEMINI_API_KEY'], message: 'required when GEMINI_MODE=real' });
+    }
+    if (c.WHATSAPP_MODE === 'real') {
+      for (const k of ['WHATSAPP_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN']) {
+        if (!c[k]) ctx.addIssue({ code: 'custom', path: [k], message: 'required when WHATSAPP_MODE=real' });
+      }
+    }
+  });
+
+export function loadConfig(env = process.env) {
+  const raw = Object.fromEntries(Object.entries(env).map(([k, v]) => [k, clean(v)]));
+  for (const k of Object.keys(raw)) if (raw[k] === '') delete raw[k];
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    const msg = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('\n');
+    throw new Error(`Invalid configuration:\n${msg}`);
+  }
+  return parsed.data;
+}

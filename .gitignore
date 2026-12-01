@@ -1,0 +1,32 @@
+# Secrets
+.env
+*.env
+!.env.example
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/.kotlin/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+*.keystore
+*.jks
+
+# Node
+node_modules/
+backend/data/
+coverage/
+
+# Python
+__pycache__/
+.venv/
+analysis/data/
+
+# OS
+.DS_Store
+Thumbs.db
