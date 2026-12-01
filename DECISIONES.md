@@ -11,3 +11,10 @@ Decisiones que tomó Claude Code al construir el proyecto, para no detenerse a p
 - Backend: ESM, Express 5, zod 4. `createApp()` está separado de `index.js` para probarlo con Supertest.
 - `GEMINI_MODE` por defecto es `mock` si no viene en `.env` (así arranca sin llave). `.env.example` lo deja en `real`, como pide CLAUDE.md.
 - La tabla `verifications` guarda también `device_id`, y `sends` guarda `attempts` (para el único reintento).
+
+## Fase 2 · Tema y componentes
+- Fuente Inter incluida como fuente variable (`res/font/inter.ttf`, licencia OFL) para no depender de Google Fonts descargables.
+- Colores de los chips de severidad (Figma no da tokens): Baja `#DCFCE7/#22C55E/#166534`, Media `#FEF9C3/#EAB308/#854D0E`, Alta `#FFEDD5/#F97316/#9A3412`, Crítica `#FEE2E2/#EF4444/#991B1B` (fondo/punto/texto).
+- Fondo oscuro de 02 y 11: `#0F172A`.
+- Íconos: Material Icons Extended (outlined), los más parecidos a los de Figma.
+- Componentes extra además de los de CLAUDE.md: `AvisameCard`, `PrimaryButton`, `SecondaryButton`, `TopBar`, `AiNote`, `AiBadge`, `StatusPill`, `FilterPill`, `OptionPill`, `IconBox`.
