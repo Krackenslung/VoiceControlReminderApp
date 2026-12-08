@@ -51,3 +51,10 @@ Decisiones que tomó Claude Code al construir el proyecto, para no detenerse a p
 - Se quitó toda la interfaz de evaluación: la sección EVALUACIÓN de Perfil (preguntar insistencia, modo ciego, exportar CSV, borrar datos), la pantalla 12 y el paso de "elige tu nivel antes de ver el de la IA" en 03. También sus ajustes en DataStore.
 - Los eventos (`reminder_created`, `level_changed`, `alert_fired`, etc.) se siguen registrando por dentro. Las tablas `evaluation_events` y `feedback` se quedan (la de feedback queda sin uso).
 - Pendiente de Jesus: cómo sacar los datos del teléfono sin botón de exportar.
+
+## Fase 6 (backend /parse)
+- Modelo por defecto `gemini-3.8-flash`: el changelog de Google (oct 2026) dice que 3.7 quedó obsoleto y se redirige a 3.8.
+- Además del reintento por respuesta inválida (uno), el servicio reintenta hasta 2 veces con espera corta si Gemini contesta 503/429 (picos de demanda). Un timeout (15 s) no se reintenta: regresa 504.
+- Validación extra en el esquema: si `missing` trae algo, `dueAt` debe ser null; si `missing` está vacío, `dueAt` es obligatorio.
+- Texto vacío → 400 `EMPTY_TEXT`. Error de Gemini no relacionado con la respuesta (red, cuota) → 502 `AI_UNAVAILABLE`.
+- El modo simulado resuelve fechas con la zona horaria dada (incluye horario de verano) y, sin AM/PM, asume 1–6 → tarde y 7–11 → mañana.
