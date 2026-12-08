@@ -8,6 +8,7 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
 import com.avisame.BuildConfig
+import com.avisame.calendar.CalendarWriterImpl
 import com.avisame.data.db.AppDatabase
 import com.avisame.data.prefs.SettingsRepository
 import com.avisame.data.remote.AvisameApi
@@ -46,7 +47,7 @@ class AppContainer(val context: Context) {
     val logger = evaluation
 
     val scheduler: AlertScheduler = AlertSchedulerImpl(context)
-    val calendar: CalendarWriter = NoOpCalendarWriter()
+    val calendar: CalendarWriter = CalendarWriterImpl(context)
     val remote: RemoteReminders = NoOpRemoteReminders()
 
     val reminders = RoomReminderRepository(db.reminders(), db.alerts(), settings, scheduler, calendar, remote, logger)
