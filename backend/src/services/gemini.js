@@ -36,7 +36,7 @@ export class AiTimeoutError extends Error {
 const TIMEOUT_MS = 15_000;
 
 // Gemini answers 503/429 during demand spikes; those are worth a short retry.
-const isTransient = (err) => [429, 503].includes(err?.status) || /"code":s*(429|503)/.test(String(err?.message));
+const isTransient = (err) => [429, 503].includes(err?.status) || /"code":\s*(429|503)/.test(String(err?.message));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
