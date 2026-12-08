@@ -20,7 +20,14 @@ export function createApp({ config, db, services = {} }) {
 
   app.get('/health', (_req, res) => res.json({ ok: true }));
 
-  app.use(express.json({ limit: '100kb' }));
+  app.use(
+    express.json({
+      limit: '100kb',
+      verify: (req, _res, buf) => {
+        req.rawBody = buf; // Meta signs the exact bytes, not re-serialized JSON
+      },
+    })
+  );
 
   // Webhook does not use standard auth
   app.use('/webhook', webhookRouter({ config, db, whatsappService }));

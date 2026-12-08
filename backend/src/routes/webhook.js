@@ -22,10 +22,12 @@ export function webhookRouter({ config, db, whatsappService }) {
       if (!signature) return res.sendStatus(401);
 
       const expected = 'sha256=' + crypto.createHmac('sha256', config.WHATSAPP_APP_SECRET)
-        .update(JSON.stringify(req.body))
+        .update(req.rawBody ?? Buffer.alloc(0))
         .digest('hex');
 
-      if (signature !== expected) return res.sendStatus(401);
+      const a = Buffer.from(String(signature));
+      const b = Buffer.from(expected);
+      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.sendStatus(401);
     }
 
     try {
@@ -57,7 +59,7 @@ export function webhookRouter({ config, db, whatsappService }) {
             `).get(device.device_id, Date.now());
 
             if (nextSend) {
-              db.prepare('UPDATE reminders SET status = "COMPLETADO" WHERE id = ?').run(nextSend.id);
+              db.prepare("UPDATE reminders SET status = 'COMPLETADO', completed_at = ? WHERE id = ?").run(Date.now(), nextSend.id);
               db.prepare('DELETE FROM sends WHERE reminder_id = ?').run(nextSend.id);
               await whatsappService.sendText(phone, "¡Listo! Lo marqué como hecho.");
             }

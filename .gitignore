@@ -30,3 +30,10 @@ analysis/data/
 # OS
 .DS_Store
 Thumbs.db
+
+# Local build artifacts
+/build/
+/.gradle/
+local.properties
+*.hprof
+.artifacts/
