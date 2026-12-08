@@ -23,7 +23,9 @@ import com.avisame.data.repo.NoOpRemoteReminders
 import com.avisame.data.repo.ParseService
 import com.avisame.data.repo.ReminderParser
 import com.avisame.data.repo.RemoteReminders
+import com.avisame.data.repo.RetrofitRemoteReminders
 import com.avisame.data.repo.RetrofitReminderParser
+import com.avisame.data.repo.RetrofitWhatsappRepository
 import com.avisame.data.repo.RoomReminderRepository
 import com.avisame.data.repo.WhatsappRepository
 import com.avisame.scheduling.AlertSchedulerImpl
@@ -45,13 +47,7 @@ class AppContainer(val context: Context) {
     val settings = SettingsRepository(context)
     val evaluation = EvaluationRepository(db.evaluation(), settings)
     val logger = evaluation
-
-    val scheduler: AlertScheduler = AlertSchedulerImpl(context)
-    val calendar: CalendarWriter = CalendarWriterImpl(context)
-    val remote: RemoteReminders = NoOpRemoteReminders()
-
-    val reminders = RoomReminderRepository(db.reminders(), db.alerts(), settings, scheduler, calendar, remote, logger)
-
+    
     private val json = Json { ignoreUnknownKeys = true }
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY })
@@ -64,6 +60,7 @@ class AppContainer(val context: Context) {
         .build()
 
     private val api = retrofit.create(AvisameApi::class.java)
+    private val waApi = retrofit.create(com.avisame.data.remote.WhatsappApi::class.java)
 
     private fun getDeviceId(): String {
         val prefs = context.getSharedPreferences("device_id_prefs", Context.MODE_PRIVATE)
@@ -72,10 +69,16 @@ class AppContainer(val context: Context) {
         }
     }
 
+    val scheduler: AlertScheduler = AlertSchedulerImpl(context)
+    val calendar: CalendarWriter = CalendarWriterImpl(context)
+    val remote: RemoteReminders = RetrofitRemoteReminders(waApi, BuildConfig.APP_API_KEY, ::getDeviceId)
+
+    val reminders = RoomReminderRepository(db.reminders(), db.alerts(), settings, scheduler, calendar, remote, logger)
+
     val parser: ReminderParser = RetrofitReminderParser(api, BuildConfig.APP_API_KEY, ::getDeviceId)
     val parseService = ParseService(parser)
     val drafts = DraftHolder()
-    val whatsapp: WhatsappRepository = FakeWhatsappRepository()
+    val whatsapp: WhatsappRepository = RetrofitWhatsappRepository(waApi, BuildConfig.APP_API_KEY, ::getDeviceId)
     val profileActions = object : ProfileActions {}
 }
 

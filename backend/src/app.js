@@ -1,7 +1,12 @@
 import express from 'express';
 import { auth } from './middleware/auth.js';
 import { parseRouter } from './routes/parse.js';
+import { whatsappRouter } from './routes/whatsapp.js';
+import { webhookRouter } from './routes/webhook.js';
+import { remindersRouter } from './routes/reminders.js';
 import { createParser } from './services/gemini.js';
+import { createWhatsappService } from './services/whatsapp.js';
+import { startSenderJob } from './jobs/sender.js';
 
 /**
  * Builds the Express app. Services are injected so tests can swap them.
@@ -11,13 +16,26 @@ export function createApp({ config, db, services = {} }) {
   const app = express();
   app.disable('x-powered-by');
 
+  const whatsappService = services.whatsapp ?? createWhatsappService(config);
+
   app.get('/health', (_req, res) => res.json({ ok: true }));
 
   app.use(express.json({ limit: '100kb' }));
+
+  // Webhook does not use standard auth
+  app.use('/webhook', webhookRouter({ config, db, whatsappService }));
+
+  // From here on, everything requires X-App-Key and X-Device-Id
   app.use(auth(config, db));
 
   const parser = services.parser ?? createParser(config);
   app.use(parseRouter({ config, parser }));
+  app.use('/whatsapp', whatsappRouter({ config, db, whatsappService }));
+  app.use('/reminders', remindersRouter({ config, db }));
+
+  if (process.env.NODE_ENV !== 'test') {
+    startSenderJob({ config, db, whatsappService });
+  }
 
   // eslint-disable-next-line no-unused-vars
   app.use((err, _req, res, _next) => {
