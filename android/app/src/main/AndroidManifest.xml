@@ -44,5 +44,31 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".scheduling.AlarmActivity"
+            android:exported="false"
+            android:showOnLockScreen="true"
+            android:launchMode="singleInstance"
+            android:theme="@style/Theme.Avisame" />
+
+        <receiver
+            android:name=".scheduling.AlertReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".scheduling.ActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".scheduling.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

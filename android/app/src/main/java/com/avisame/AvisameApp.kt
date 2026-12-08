@@ -1,7 +1,12 @@
 package com.avisame
 
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import android.os.Build
 import com.avisame.BuildConfig
 import com.avisame.data.db.AppDatabase
 import com.avisame.data.prefs.SettingsRepository
@@ -20,6 +25,7 @@ import com.avisame.data.repo.RemoteReminders
 import com.avisame.data.repo.RetrofitReminderParser
 import com.avisame.data.repo.RoomReminderRepository
 import com.avisame.data.repo.WhatsappRepository
+import com.avisame.scheduling.AlertSchedulerImpl
 import com.avisame.ui.profile.ProfileActions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -39,7 +45,7 @@ class AppContainer(val context: Context) {
     val evaluation = EvaluationRepository(db.evaluation(), settings)
     val logger = evaluation
 
-    val scheduler: AlertScheduler = NoOpAlertScheduler()
+    val scheduler: AlertScheduler = AlertSchedulerImpl(context)
     val calendar: CalendarWriter = NoOpCalendarWriter()
     val remote: RemoteReminders = NoOpRemoteReminders()
 
@@ -78,7 +84,34 @@ class AvisameApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        createNotificationChannels()
         container = AppContainer(this)
+    }
+
+    private fun createNotificationChannels() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = getSystemService(NotificationManager::class.java)
+
+            val baja = NotificationChannel("baja", "Importancia Baja", NotificationManager.IMPORTANCE_DEFAULT)
+            baja.description = "Recordatorios de importancia baja"
+            
+            val media = NotificationChannel("media", "Importancia Media", NotificationManager.IMPORTANCE_DEFAULT)
+            media.description = "Recordatorios de importancia media"
+
+            val alta = NotificationChannel("alta", "Importancia Alta", NotificationManager.IMPORTANCE_HIGH)
+            alta.description = "Recordatorios de importancia alta"
+
+            val critica = NotificationChannel("critica_alarma", "Importancia Crítica (Alarma)", NotificationManager.IMPORTANCE_HIGH)
+            critica.description = "Recordatorios críticos con sonido de alarma"
+            val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            val audioAttr = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            critica.setSound(alarmSound, audioAttr)
+
+            nm.createNotificationChannels(listOf(baja, media, alta, critica))
+        }
     }
 }
 
