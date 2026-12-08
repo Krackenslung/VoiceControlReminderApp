@@ -229,8 +229,8 @@ describe('webhook', () => {
       db.prepare(`INSERT INTO devices (device_id, phone, verified, created_at) VALUES ('d1', ?, 1, 1)`).run(PHONE);
       db.prepare(`INSERT INTO reminders (id, device_id, title, due_at) VALUES ('r-1', 'd1', 'x', 1)`).run();
       db.prepare(`INSERT INTO sends (reminder_id, send_at) VALUES ('r-1', 1)`).run();
-      // Pretty-printed with an escaped unicode char: JSON.stringify(req.body) would NOT match this.
-      const raw = JSON.stringify(incoming('listo'), null, 2).replace('listo', 'listo\\u0020'.replace('\\u0020', ''));
+      // Pretty-printed: re-serializing req.body would give different bytes, hence a different HMAC.
+      const raw = JSON.stringify(incoming('listo'), null, 2);
       const res = await request(app)
         .post('/webhook')
         .set('Content-Type', 'application/json')
