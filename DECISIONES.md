@@ -66,3 +66,8 @@ Decisiones que tomó Claude Code al construir el proyecto, para no detenerse a p
 - El panel contiene el texto original de lo que dictaron los participantes: debe ir detrás de HTTPS y con una contraseña fuerte. Los CSV neutralizan fórmulas (`=`, `+`, `-`, `@`).
 - La app no tiene interfaz de evaluación (sigue vigente la decisión del 30 nov); la subida es automática.
 - Las pruebas del SQL de PostgreSQL usan PGlite (PostgreSQL en WASM) como dependencia de desarrollo; en esta PC no hay Docker ni PostgreSQL.
+
+## Cambio · Horas relativas y horario silencioso (pedido por Jesus, 12 dic 2026)
+- Un recordatorio que vence en menos de 1 hora (contado desde que se planean los avisos) ignora el horario silencioso, para que "recuérdame sacar la basura en un minuto" suene aunque sea de noche. Desde 1 hora o más, la regla de CLAUDE.md sigue igual (Baja y Media se mueven al final del horario; Alta y Crítica nunca).
+- La regla vive en `AlertPlanner` (constante `SOON`) y se decide por el tiempo que falta, no por cómo lo dijo el usuario, así que también aplica si lo escribe como "hoy a las 11:30" con menos de una hora de margen.
+- Si la hora que dio la IA pasa mientras el usuario confirma, se guarda y avisa a los 10 s (en vez de "Esa fecha ya pasó"). Una fecha pasada elegida a mano sigue rechazándose.

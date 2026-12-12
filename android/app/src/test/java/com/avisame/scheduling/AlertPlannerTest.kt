@@ -112,4 +112,22 @@ class AlertPlannerTest {
         assertEquals(dueAt, planCritica[1].at)               // 23:00 NOTIFICATION
         assertEquals(dueAt, planCritica[2].at)               // 23:00 ALARM
     }
+
+    private val quiet = QuietHours(true, 22 * 60, 7 * 60)
+    private val night = ZonedDateTime.of(2026, 11, 30, 23, 0, 0, 0, zone).toInstant().toEpochMilli()
+
+    @Test
+    fun `a reminder due in under an hour ignores quiet hours`() {
+        val dueAt = night + MINUTE // "en un minuto" at 23:00
+        val plan = AlertPlanner.plan(dueAt, LevelConfig.default(Severity.MEDIA), night, quiet, false, Severity.MEDIA, zone)
+        assertEquals(listOf(dueAt), plan.map { it.at }) // the 30-min-before alert already passed
+    }
+
+    @Test
+    fun `quiet hours still apply from one hour away`() {
+        val dueAt = night + 60 * MINUTE // exactly one hour: 00:00
+        val expectedEnd = ZonedDateTime.of(2026, 12, 1, 7, 0, 0, 0, zone).toInstant().toEpochMilli()
+        val plan = AlertPlanner.plan(dueAt, LevelConfig.default(Severity.BAJA), night, quiet, false, Severity.BAJA, zone)
+        assertEquals(expectedEnd, plan[0].at)
+    }
 }

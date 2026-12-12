@@ -16,6 +16,9 @@ import java.time.ZonedDateTime
 object AlertPlanner {
     const val MINUTE = 60_000L
 
+    /** A reminder due in less than this (e.g. "en un minuto") ignores quiet hours: the user asked for it now. */
+    const val SOON = 60 * MINUTE
+
     fun plan(
         dueAt: Long,
         config: LevelConfig,
@@ -26,11 +29,12 @@ object AlertPlanner {
         zone: ZoneId = ZoneId.systemDefault(),
     ): List<PlannedAlert> {
         val out = mutableListOf<PlannedAlert>()
+        val respectQuietHours = quietHours.enabled && dueAt - now >= SOON
 
         val minutes = config.minutesBefore.take(config.notifications).distinct().sortedDescending()
         minutes.forEachIndexed { i, m ->
             var at = dueAt - m * MINUTE
-            if (quietHours.enabled && (severity == Severity.BAJA || severity == Severity.MEDIA)) {
+            if (respectQuietHours && (severity == Severity.BAJA || severity == Severity.MEDIA)) {
                 at = moveOutOfQuietHours(at, quietHours, zone)
             }
             out += PlannedAlert(Channel.NOTIFICATION, at, i + 1)
