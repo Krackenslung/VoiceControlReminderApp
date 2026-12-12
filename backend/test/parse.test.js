@@ -23,6 +23,28 @@ const PHRASES = [
   ['Recuérdame renovar el trámite del pasaporte mañana a las 8 de la mañana', { severity: 'CRITICA', dueAt: '2026-12-01T08:00:00-08:00' }],
 ];
 
+// Relative times are counted from NOW_EXACT (18:00:20) down to the second.
+const NOW_EXACT = '2026-11-30T18:00:20-08:00';
+const RELATIVE = [
+  ['Recuérdame sacar la basura en un minuto', 'Sacar la basura', '2026-11-30T18:01:20-08:00'],
+  ['recuerdame sacar la basura en 1 minuto', 'Sacar la basura', '2026-11-30T18:01:20-08:00'],
+  ['Recuérdame llamar a Juan dentro de cinco minutos', 'Llamar a Juan', '2026-11-30T18:05:20-08:00'],
+  ['Recuérdame tomar agua en 30 segundos', 'Tomar agua', '2026-11-30T18:00:50-08:00'],
+  ['Recuérdame apagar la estufa en media hora', 'Apagar la estufa', '2026-11-30T18:30:20-08:00'],
+  ['Recuérdame mandar el correo en una hora y media', 'Mandar el correo', '2026-11-30T19:30:20-08:00'],
+  ['Recuérdame revisar el horno en 10 min', 'Revisar el horno', '2026-11-30T18:10:20-08:00'],
+];
+
+describe('relative times (mock mode)', () => {
+  it.each(RELATIVE)('parses "%s"', async (text, title, dueAt) => {
+    const { app } = makeApp();
+    const res = await post(app, { text, now: NOW_EXACT, timezone: TZ });
+    expect(res.status).toBe(200);
+    expect(parseResultSchema.safeParse(res.body).success).toBe(true);
+    expect(res.body).toMatchObject({ title, dueAt, missing: [] });
+  });
+});
+
 describe('POST /parse (mock mode)', () => {
   it.each(PHRASES)('parses "%s"', async (text, expected) => {
     const { app } = makeApp();

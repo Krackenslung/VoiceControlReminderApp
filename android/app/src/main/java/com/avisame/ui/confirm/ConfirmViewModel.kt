@@ -67,6 +67,13 @@ class ConfirmViewModel(
 
     private var current = Settings()
 
+    // Time the AI proposed, and when. "en un minuto" can pass while the user reads this screen.
+    private var aiDueAt: Long? = null
+    private var parsedAt = 0L
+
+    /** The AI time was in the future when it was parsed and the user has not changed it. */
+    private fun isStaleAiTime(due: Long) = due == aiDueAt && due > parsedAt
+
     init {
         viewModelScope.launch {
             current = settings.current()
@@ -87,6 +94,8 @@ class ConfirmViewModel(
         when (val r = outcome.result) {
             is ParseResult.Ok -> {
                 val p = r.parsed
+                aiDueAt = p.dueAt
+                parsedAt = now()
                 _state.update {
                     it.copy(
                         loading = false,
@@ -124,7 +133,7 @@ class ConfirmViewModel(
                 val plan = AlertPlanner.plan(due, cfg, now(), current.quietHours, current.whatsappConnected, sev)
                 LevelText.channelLines(due, cfg, plan, current.whatsappConnected)
             } else emptyList()
-            st.copy(channels = channels, pastDate = due != null && due <= now())
+            st.copy(channels = channels, pastDate = due != null && due <= now() && !isStaleAiTime(due))
         }
     }
 
@@ -158,10 +167,14 @@ class ConfirmViewModel(
 
     fun save() {
         val st = _state.value
-        val due = st.dueAt ?: return
+        var due = st.dueAt ?: return
         val sev = st.severity ?: return
         if (st.title.isBlank()) return
-        if (due <= now()) { _state.update { it.copy(pastDate = true) }; return }
+        if (due <= now()) {
+            // The time the AI gave (e.g. "en un minuto") passed while the user confirmed: fire right away.
+            if (isStaleAiTime(due)) due = now() + 10_000L
+            else { _state.update { it.copy(pastDate = true) }; return }
+        }
         _state.update { it.copy(saving = true) }
         viewModelScope.launch {
             reminders.create(

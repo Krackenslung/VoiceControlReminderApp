@@ -13,7 +13,7 @@ Niveles:
 
 Las palabras del usuario ("urgente", "muy importante", "no se me puede olvidar") suben el nivel. "Si puedes" o "cuando sea" lo bajan.
 
-Resuelve las fechas relativas (hoy, mañana, el sábado, en 2 horas) con la fecha actual que se te da. Si dice "el sábado", es el próximo sábado. Si dice una hora sin AM/PM, elige la más lógica para la tarea. Si no hay fecha o no hay hora, ponlas en "missing" y no las inventes.
+Resuelve las fechas relativas (hoy, mañana, el sábado, en 2 horas) con la fecha actual que se te da. Las horas relativas ("en un minuto", "dentro de 5 minutos", "en media hora") se cuentan desde la hora actual exacta, con segundos, y ya incluyen fecha y hora. La expresión de tiempo no va en el título ("sacar la basura en un minuto" → "Sacar la basura"). Si dice "el sábado", es el próximo sábado. Si dice una hora sin AM/PM, elige la más lógica para la tarea. Si no hay fecha o no hay hora, ponlas en "missing" y no las inventes.
 
 Explica en una oración por qué elegiste el nivel.
 

@@ -2,6 +2,16 @@
 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
+// Numbers people say out loud in "en un minuto", "dentro de cinco minutos".
+const NUMBER_WORDS = {
+  un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9,
+  diez: 10, quince: 15, veinte: 20, treinta: 30, media: 0.5, medio: 0.5,
+};
+const NUM = String.raw`\d+|${Object.keys(NUMBER_WORDS).join('|')}`;
+const REL_RE = new RegExp(
+  String.raw`\b(?:en|dentro de)\s+(${NUM})\s*(horas?|hrs?|minutos?|mins?|segundos?|segs?)\b(\s+y\s+media)?`
+);
+
 const WEEKDAYS = { domingo: 0, lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6 };
 
 function zonedParts(date, tz) {
@@ -20,7 +30,7 @@ function zonedParts(date, tz) {
 }
 
 /** ISO 8601 string with the zone offset for a wall-clock time in `tz`. */
-export function zonedToIso(y, m, d, h, min, tz) {
+export function zonedToIso(y, m, d, h, min, tz, sec = 0) {
   const wall = Date.UTC(y, m - 1, d, h, min);
   let guess = wall;
   for (let i = 0; i < 2; i++) {
@@ -32,7 +42,7 @@ export function zonedToIso(y, m, d, h, min, tz) {
   const sign = offsetMin >= 0 ? '+' : '-';
   const abs = Math.abs(offsetMin);
   const pad = (n) => String(n).padStart(2, '0');
-  return `${y}-${pad(m)}-${pad(d)}T${pad(h)}:${pad(min)}:00${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+  return `${y}-${pad(m)}-${pad(d)}T${pad(h)}:${pad(min)}:${pad(sec)}${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
 }
 
 function addDays(y, m, d, n) {
@@ -76,7 +86,7 @@ function buildTitle(original) {
   s = s.replace(/^(por favor[, ]*)?(recu[eé]rdame|recordarme|av[ií]same)\s+(que\s+)?/i, '');
   // Cut the time expression and everything after it.
   s = s.replace(
-    /[,.]?\s+(hoy|ma[nñ]ana|pasado ma[nñ]ana|el\s+(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)|a las?\s+\d|en\s+\d+\s+(hora|minuto)|es (muy )?(importante|urgente)|si puedes|cuando sea).*$/i,
+    /[,.]?\s+(hoy|ma[nñ]ana|pasado ma[nñ]ana|el\s+(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)|a las?\s+\d|(en|dentro de)\s+(\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince|veinte|treinta|media)\s+(hora|hr|minuto|min|segundo|seg)|es (muy )?(importante|urgente)|si puedes|cuando sea).*$/i,
     ''
   );
   s = s.replace(/[,.\s]+$/, '').trim();
@@ -94,13 +104,15 @@ export function mockParse({ text, now, timezone }) {
   const [severity, explanation] = detectSeverity(t);
   const title = buildTitle(text);
 
-  // Relative: "en 2 horas" / "en 30 minutos" gives both date and time.
-  const rel = t.match(/\ben (\d+|una|un|media)\s*(hora|horas|minuto|minutos)\b/);
+  // Relative: "en 2 horas", "en un minuto", "dentro de 30 minutos", "en una hora y media".
+  // Gives both date and time, down to the second so "en un minuto" really is one minute away.
+  const rel = t.match(REL_RE);
   if (rel) {
-    const n = rel[1] === 'una' || rel[1] === 'un' ? 1 : rel[1] === 'media' ? 0.5 : Number(rel[1]);
-    const ms = /hora/.test(rel[2]) ? n * 3600000 : n * 60000;
+    const n = /^\d+$/.test(rel[1]) ? Number(rel[1]) : NUMBER_WORDS[rel[1]];
+    const unitMs = rel[2].startsWith('h') ? 3600000 : rel[2].startsWith('m') ? 60000 : 1000;
+    const ms = n * unitMs + (rel[3] && unitMs === 3600000 ? 1800000 : 0);
     const p = zonedParts(new Date(nowDate.getTime() + ms), timezone);
-    return { title, dueAt: zonedToIso(p.y, p.m, p.d, p.h, p.min, timezone), severity, explanation, missing };
+    return { title, dueAt: zonedToIso(p.y, p.m, p.d, p.h, p.min, timezone, p.s), severity, explanation, missing };
   }
 
   // Date.
