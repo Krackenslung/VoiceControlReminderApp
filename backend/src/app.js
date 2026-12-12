@@ -6,6 +6,8 @@ import { webhookRouter } from './routes/webhook.js';
 import { remindersRouter } from './routes/reminders.js';
 import { createParser } from './services/gemini.js';
 import { createWhatsappService } from './services/whatsapp.js';
+import { evaluationRouter } from './routes/evaluation.js';
+import { adminRouter } from './routes/admin.js';
 import { startSenderJob } from './jobs/sender.js';
 
 /**
@@ -32,6 +34,10 @@ export function createApp({ config, db, services = {} }) {
   // Webhook does not use standard auth
   app.use('/webhook', webhookRouter({ config, db, whatsappService }));
 
+  const evalStore = services.evalStore ?? null;
+  // Evaluation dashboard: HTTP Basic auth with ADMIN_PASSWORD, not the app key
+  app.use('/admin', adminRouter({ config, evalStore }));
+
   // From here on, everything requires X-App-Key and X-Device-Id
   app.use(auth(config, db));
 
@@ -39,6 +45,7 @@ export function createApp({ config, db, services = {} }) {
   app.use(parseRouter({ config, parser }));
   app.use('/whatsapp', whatsappRouter({ config, db, whatsappService }));
   app.use('/reminders', remindersRouter({ config, db }));
+  app.use('/evaluation', evaluationRouter({ evalStore }));
 
   if (process.env.NODE_ENV !== 'test') {
     startSenderJob({ config, db, whatsappService });

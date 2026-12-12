@@ -58,3 +58,11 @@ Decisiones que tomó Claude Code al construir el proyecto, para no detenerse a p
 - Validación extra en el esquema: si `missing` trae algo, `dueAt` debe ser null; si `missing` está vacío, `dueAt` es obligatorio.
 - Texto vacío → 400 `EMPTY_TEXT`. Error de Gemini no relacionado con la respuesta (red, cuota) → 502 `AI_UNAVAILABLE`.
 - El modo simulado resuelve fechas con la zona horaria dada (incluye horario de verano) y, sin AM/PM, asume 1–6 → tarde y 7–11 → mañana.
+
+## Cambio · Evaluación a una app web con PostgreSQL (pedido por Jesus, 12 dic 2026)
+- Los eventos se siguen guardando en Room y además se suben a `POST /evaluation/events`. La app recuerda en SharedPreferences el id del último evento subido (`last_uploaded_id`); si el servidor rechaza un evento con 400/422 se omite solo ese, para que uno malo no bloquee los demás.
+- PostgreSQL: tabla `eval_events` con llave `(device_id, local_id)` para que reenviar sea idempotente. Los recordatorios y el kappa se calculan al leer, a partir de los eventos (`services/report.js`).
+- La app web es una página servida por el mismo backend en `/admin`, con HTTP Basic (contraseña `ADMIN_PASSWORD`). No es un servicio aparte, para no desplegar más cosas antes del 16 de dic. Se puede cambiar.
+- El panel contiene el texto original de lo que dictaron los participantes: debe ir detrás de HTTPS y con una contraseña fuerte. Los CSV neutralizan fórmulas (`=`, `+`, `-`, `@`).
+- La app no tiene interfaz de evaluación (sigue vigente la decisión del 30 nov); la subida es automática.
+- Las pruebas del SQL de PostgreSQL usan PGlite (PostgreSQL en WASM) como dependencia de desarrollo; en esta PC no hay Docker ni PostgreSQL.

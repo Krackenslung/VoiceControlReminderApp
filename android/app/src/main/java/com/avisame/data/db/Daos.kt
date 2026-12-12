@@ -79,6 +79,9 @@ interface EvaluationDao {
     @Query("SELECT * FROM evaluation_events ORDER BY at, id")
     suspend fun all(): List<EvaluationEventEntity>
 
+    @Query("SELECT * FROM evaluation_events WHERE id > :after ORDER BY id LIMIT :limit")
+    suspend fun after(after: Long, limit: Int): List<EvaluationEventEntity>
+
     @Query("SELECT COUNT(*) FROM evaluation_events")
     fun count(): Flow<Int>
 

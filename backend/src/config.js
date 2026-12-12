@@ -19,6 +19,8 @@ const schema = z
     WHATSAPP_TEMPLATE_REMINDER: z.string().default('recordatorio_avisame'),
     WHATSAPP_TEMPLATE_CODE: z.string().default('codigo_avisame'),
     WHATSAPP_TEMPLATE_LANG: z.string().default('es_MX'),
+    DATABASE_URL: z.string().optional(),
+    ADMIN_PASSWORD: z.string().min(8, 'ADMIN_PASSWORD must have at least 8 characters').optional(),
     DB_PATH: z.string().default('./data/avisame.db'),
     TZ: z.string().default('America/Tijuana'),
   })

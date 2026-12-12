@@ -12,6 +12,12 @@ import com.avisame.calendar.CalendarWriterImpl
 import com.avisame.data.db.AppDatabase
 import com.avisame.data.prefs.SettingsRepository
 import com.avisame.data.remote.AvisameApi
+import com.avisame.data.remote.EvaluationApi
+import com.avisame.evaluation.EvaluationUploader
+import com.avisame.evaluation.PrefsUploadCursor
+import com.avisame.evaluation.RetrofitEvaluationRemote
+import com.avisame.evaluation.UploadingEventLogger
+import kotlinx.coroutines.launch
 import com.avisame.data.repo.AlertScheduler
 import com.avisame.data.repo.CalendarWriter
 import com.avisame.data.repo.DraftHolder
@@ -46,8 +52,6 @@ class AppContainer(val context: Context) {
     val db = AppDatabase.build(context)
     val settings = SettingsRepository(context)
     val evaluation = EvaluationRepository(db.evaluation(), settings)
-    val logger = evaluation
-    
     private val json = Json { ignoreUnknownKeys = true }
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY })
@@ -67,6 +71,18 @@ class AppContainer(val context: Context) {
         return prefs.getString("device_id", null) ?: UUID.randomUUID().toString().also {
             prefs.edit().putString("device_id", it).apply()
         }
+    }
+
+    val evaluationUploader = EvaluationUploader(
+        db.evaluation(),
+        RetrofitEvaluationRemote(retrofit.create(EvaluationApi::class.java), BuildConfig.APP_API_KEY, ::getDeviceId),
+        PrefsUploadCursor(context),
+    )
+    /** Every event is saved in Room and then sent to the web app (PostgreSQL). */
+    val logger = UploadingEventLogger(evaluation, evaluationUploader, appScope)
+
+    init {
+        appScope.launch { evaluationUploader.sync() } // sends what was left pending (no network before)
     }
 
     val scheduler: AlertScheduler = AlertSchedulerImpl(context)

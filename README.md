@@ -31,10 +31,11 @@ App de Android de recordatorios por voz. El usuario dicta lo que quiere recordar
    ```
 4. Compila y ejecuta la aplicación en el dispositivo/emulador.
 
-## Evaluación
-Se ha implementado una evaluación sin interfaz. 
-Las métricas se pueden extraer ejecutando:
-```bash
-python analysis/kappa.py --reminders avisame_recordatorios.csv
-```
-Para exportar, se invoca manualmente la clase `CsvExporter` en el código.
+## Evaluación (app web + PostgreSQL)
+La app guarda cada evento de evaluación en Room y lo envía al backend (`POST /evaluation/events`), que lo guarda en PostgreSQL. Si no hay red, los eventos quedan en el teléfono y se envían al abrir la app o al registrar el siguiente evento. El envío es idempotente: reenviar no duplica.
+
+1. En `backend/.env` define `DATABASE_URL` (PostgreSQL) y `ADMIN_PASSWORD` (mínimo 8 caracteres). Con Docker: `POSTGRES_PASSWORD=<clave> docker-compose up -d --build` levanta PostgreSQL y el backend (la tabla `eval_events` se crea sola).
+2. Abre `https://<tu-servidor>/admin/` (usuario cualquiera, contraseña = `ADMIN_PASSWORD`). Muestra kappa ponderado (lineal y cuadrático), coincidencia exacta, matriz de confusión IA vs usuario y los últimos recordatorios, con descarga de `avisame_recordatorios.csv` y `avisame_eventos.csv`.
+3. Sin `DATABASE_URL` el backend arranca igual, pero rechaza la subida (503) y `/admin` no existe.
+
+`analysis/kappa.py` sigue sirviendo para el análisis: `python analysis/kappa.py --reminders avisame_recordatorios.csv` con el CSV descargado del panel.

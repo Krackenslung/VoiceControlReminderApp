@@ -54,6 +54,7 @@ class FakeEvaluationDao : EvaluationDao {
     val feedback = MutableStateFlow<Map<String, FeedbackEntity>>(emptyMap())
     override suspend fun insert(e: EvaluationEventEntity) { events.value = events.value + e.copy(id = events.value.size + 1L) }
     override suspend fun all() = events.value
+    override suspend fun after(after: Long, limit: Int) = events.value.filter { it.id > after }.sortedBy { it.id }.take(limit)
     override fun count() = events.map { it.size }
     override suspend fun clear() { events.value = emptyList() }
     override suspend fun upsertFeedback(f: FeedbackEntity) { feedback.value = feedback.value + (f.reminderId to f) }

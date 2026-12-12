@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avisame · Evaluación</title>
+<style>
+  :root { --indigo:#4F46E5; --bg:#F7F7FB; --line:#E5E7EB; --muted:#6B7280; --ink:#111827; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 Inter, system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; justify-content:space-between; align-items:center; padding:20px 32px; }
+  h1 { margin:0; font-size:22px; }
+  main { padding:0 32px 48px; display:grid; gap:20px; max-width:1200px; margin:0 auto; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px; overflow:auto; }
+  .kpi .v { font-size:28px; font-weight:700; color:var(--indigo); }
+  .kpi .l { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  h2 { margin:0 0 12px; font-size:15px; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--muted); font-size:12px; text-transform:uppercase; }
+  td.num, th.num { text-align:right; }
+  td.text { white-space:normal; min-width:220px; }
+  .diag { background:#EEF2FF; font-weight:600; }
+  a.btn { color:#fff; background:var(--indigo); padding:8px 14px; border-radius:12px; text-decoration:none; margin-left:8px; }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Avisame · Evaluación</h1>
+  <div>
+    <a class="btn" href="export/recordatorios.csv">CSV recordatorios</a>
+    <a class="btn" href="export/eventos.csv">CSV eventos</a>
+  </div>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+  <section class="card">
+    <h2>Concordancia IA vs usuario (filas: usuario, columnas: IA)</h2>
+    <div id="matrix"></div>
+  </section>
+  <section class="card">
+    <h2>Últimos recordatorios</h2>
+    <div id="rows"></div>
+  </section>
+</main>
+<script>
+  const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
+  const fmt = (v, d = 3) => (v === null || v === undefined ? '—' : Number(v).toFixed(d));
+
+  fetch('api/summary').then(r => r.json()).then(({ summary: s, reminders }) => {
+    const kpis = [
+      ['Dispositivos', s.devices], ['Recordatorios', s.reminders], ['Pares IA–usuario', s.paired],
+      ['Kappa cuadrático', fmt(s.kappaQuadratic)], ['Kappa lineal', fmt(s.kappaLinear)],
+      ['Coincidencia exacta', s.exactAgreement === null ? '—' : Math.round(s.exactAgreement * 100) + '%'],
+      ['Errores de IA', s.aiErrors], ['Latencia media (ms)', fmt(s.avgParseLatencyMs, 0)],
+    ];
+    const k = document.getElementById('kpis');
+    for (const [l, v] of kpis) { const c = el('div', undefined, 'card kpi'); c.append(el('div', String(v), 'v'), el('div', l, 'l')); k.append(c); }
+
+    const t = el('table'); const head = el('tr'); head.append(el('th', 'Usuario \\ IA'));
+    s.severities.forEach(x => head.append(el('th', x, 'num'))); t.append(head);
+    s.confusion.forEach((row, i) => { const tr = el('tr'); tr.append(el('td', s.severities[i]));
+      row.forEach((n, j) => tr.append(el('td', String(n), 'num' + (i === j ? ' diag' : '')))); t.append(tr); });
+    document.getElementById('matrix').append(t);
+
+    const rows = document.getElementById('rows');
+    if (!reminders.length) { rows.append(el('p', 'Todavía no hay datos.', 'muted')); return; }
+    const cols = [['Fecha', r => r.createdAt && new Date(r.createdAt).toLocaleString('es-MX')], ['Texto', r => r.originalText, 'text'],
+      ['Modo', r => r.inputMode], ['IA', r => r.aiSeverity], ['Final', r => r.finalSeverity], ['Estado', r => r.status],
+      ['Cerrado por', r => r.completedVia], ['Avisos', r => r.alertsFired]];
+    const tb = el('table'); const h = el('tr'); cols.forEach(c => h.append(el('th', c[0]))); tb.append(h);
+    reminders.forEach(r => { const tr = el('tr'); cols.forEach(c => tr.append(el('td', c[1](r) ?? '', c[2]))); tb.append(tr); });
+    rows.append(tb);
+  }).catch(() => document.getElementById('rows').append(el('p', 'No se pudieron cargar los datos.', 'muted')));
+</script>
+</body>
+</html>
