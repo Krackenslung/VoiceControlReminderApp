@@ -1,3 +1,5 @@
+# Production: PostgreSQL + backend + Caddy (HTTPS). Only Caddy is exposed to the internet.
+# Required variables (root .env file, see .env.example): DOMAIN, POSTGRES_PASSWORD
 services:
   db:
     image: postgres:17-alpine
@@ -5,7 +7,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: avisame
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en el entorno}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD in .env}
       POSTGRES_DB: avisame
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -21,8 +23,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "3000:3000"
     env_file:
       - ./backend/.env
     environment:
@@ -30,6 +30,27 @@ services:
       DATABASE_URL: postgres://avisame:${POSTGRES_PASSWORD}@db:5432/avisame
     volumes:
       - ./backend/data:/app/data
+    # Reachable only inside the compose network (and from this machine for debugging)
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: avisame-caddy
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?define DOMAIN in .env (e.g. avisame.example.com)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
 
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:
