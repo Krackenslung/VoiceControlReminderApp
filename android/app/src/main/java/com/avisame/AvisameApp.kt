@@ -45,6 +45,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 /** Manual dependency injection. */
 class AppContainer(val context: Context) {
@@ -55,6 +56,11 @@ class AppContainer(val context: Context) {
     private val json = Json { ignoreUnknownKeys = true }
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY })
+        // Longer than the backend's wait for Gemini (45 s), so the app sees the backend's answer
+        // (e.g. 504) instead of giving up first and logging a false NETWORK error.
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 
     private val retrofit = Retrofit.Builder()

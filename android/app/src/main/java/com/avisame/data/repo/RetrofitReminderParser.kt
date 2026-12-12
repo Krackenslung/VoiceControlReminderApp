@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import retrofit2.HttpException
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -54,6 +55,8 @@ class RetrofitReminderParser(
                 }
                 ParseResult.Error(code)
             }
+        } catch (e: SocketTimeoutException) {
+            ParseResult.Error("TIMEOUT")
         } catch (e: IOException) {
             ParseResult.Error("NETWORK")
         } catch (e: HttpException) {

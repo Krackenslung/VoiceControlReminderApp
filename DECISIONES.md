@@ -76,3 +76,8 @@ Decisiones que tomó Claude Code al construir el proyecto, para no detenerse a p
 - El modelo por defecto pasa de `gemini-3.8-flash` a `gemini-3.6-flash`. Midiendo con la llave de Jesus, 3.8 tardó entre 11 y 27 s para una frase simple y dio 504 (el límite del backend es 15 s); 3.6 y 3.5 responden en unos 3 s con la hora correcta. 3.7 respondió 503 por alta demanda.
 - Se descartó `gemini-3.5-flash-lite`: es rápido pero puso mal la zona horaria (`21:29:19-08:00` en vez de `13:29:19-08:00`).
 - `GEMINI_MODEL` en `.env` sigue mandando sobre el valor por defecto.
+
+## Cambio · Tiempo límite de respuesta de Gemini (12 dic 2026)
+- Gemini llegó a tardar 28–43 s por frase (saturación del servicio) y el límite de 15 s de CLAUDE.md dejaba a los participantes en el formulario manual. El límite del backend sube a 45 s y es configurable con `GEMINI_TIMEOUT_MS`; sigue regresando 504 al pasarse.
+- La app espera hasta 60 s (lectura), más que el backend, para ver su respuesta en vez de rendirse antes. Un `SocketTimeoutException` ahora se registra como `TIMEOUT` (antes `NETWORK`), para no ensuciar el análisis de errores de IA.
+- Costo: con Gemini lento, el participante puede esperar hasta ~45 s con "Entendiendo tu recordatorio…". Esa latencia queda en `parseLatencyMs`.

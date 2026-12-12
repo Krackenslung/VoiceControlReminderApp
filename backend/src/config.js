@@ -10,6 +10,7 @@ const schema = z
     APP_API_KEY: z.string().min(1, 'APP_API_KEY is required'),
     GEMINI_API_KEY: z.string().default(''),
     GEMINI_MODEL: z.string().default('gemini-3.6-flash'),
+    GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(45000),
     GEMINI_MODE: z.enum(['real', 'mock']).default('mock'),
     WHATSAPP_MODE: z.enum(['real', 'mock']).default('mock'),
     WHATSAPP_TOKEN: z.string().default(''),

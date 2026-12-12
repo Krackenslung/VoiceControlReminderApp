@@ -33,7 +33,8 @@ export class AiTimeoutError extends Error {
   }
 }
 
-const TIMEOUT_MS = 15_000;
+// Default when the config does not say otherwise (GEMINI_TIMEOUT_MS). Gemini sometimes takes 30+ s under load.
+const TIMEOUT_MS = 45_000;
 
 // Gemini answers 503/429 during demand spikes; those are worth a short retry.
 const isTransient = (err) => [429, 503].includes(err?.status) || /"code":\s*(429|503)/.test(String(err?.message));
@@ -51,7 +52,7 @@ export function createParser(config, opts = {}) {
   }
 
   const client = opts.client ?? new GoogleGenAI({ apiKey: config.GEMINI_API_KEY });
-  const timeoutMs = opts.timeoutMs ?? TIMEOUT_MS;
+  const timeoutMs = opts.timeoutMs ?? config.GEMINI_TIMEOUT_MS ?? TIMEOUT_MS;
   const retryDelayMs = opts.retryDelayMs ?? 1500;
 
   async function callOnce({ text, now, timezone }) {
