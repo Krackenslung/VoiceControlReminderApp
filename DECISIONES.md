@@ -71,3 +71,8 @@ Decisiones que tomó Claude Code al construir el proyecto, para no detenerse a p
 - Un recordatorio que vence en menos de 1 hora (contado desde que se planean los avisos) ignora el horario silencioso, para que "recuérdame sacar la basura en un minuto" suene aunque sea de noche. Desde 1 hora o más, la regla de CLAUDE.md sigue igual (Baja y Media se mueven al final del horario; Alta y Crítica nunca).
 - La regla vive en `AlertPlanner` (constante `SOON`) y se decide por el tiempo que falta, no por cómo lo dijo el usuario, así que también aplica si lo escribe como "hoy a las 11:30" con menos de una hora de margen.
 - Si la hora que dio la IA pasa mientras el usuario confirma, se guarda y avisa a los 10 s (en vez de "Esa fecha ya pasó"). Una fecha pasada elegida a mano sigue rechazándose.
+
+## Cambio · Modelo de Gemini por defecto (12 dic 2026)
+- El modelo por defecto pasa de `gemini-3.8-flash` a `gemini-3.6-flash`. Midiendo con la llave de Jesus, 3.8 tardó entre 11 y 27 s para una frase simple y dio 504 (el límite del backend es 15 s); 3.6 y 3.5 responden en unos 3 s con la hora correcta. 3.7 respondió 503 por alta demanda.
+- Se descartó `gemini-3.5-flash-lite`: es rápido pero puso mal la zona horaria (`21:29:19-08:00` en vez de `13:29:19-08:00`).
+- `GEMINI_MODEL` en `.env` sigue mandando sobre el valor por defecto.

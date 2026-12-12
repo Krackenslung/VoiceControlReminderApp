@@ -9,7 +9,7 @@ const schema = z
     PORT: z.coerce.number().int().default(3000),
     APP_API_KEY: z.string().min(1, 'APP_API_KEY is required'),
     GEMINI_API_KEY: z.string().default(''),
-    GEMINI_MODEL: z.string().default('gemini-3.8-flash'),
+    GEMINI_MODEL: z.string().default('gemini-3.6-flash'),
     GEMINI_MODE: z.enum(['real', 'mock']).default('mock'),
     WHATSAPP_MODE: z.enum(['real', 'mock']).default('mock'),
     WHATSAPP_TOKEN: z.string().default(''),
