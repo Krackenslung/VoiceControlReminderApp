@@ -101,3 +101,6 @@ Decisiones que tomó Claude Code al construir el proyecto, para no detenerse a p
 - El error de Meta conserva su código (`err.code`) para distinguir destinatario no permitido, token vencido o plantilla no aprobada.
 - `npm run meta:check` revisa llaves, el número y el estado de las plantillas contra Meta sin mandar mensajes (necesita `WHATSAPP_WABA_ID` para las plantillas). La guía de configuración está en `docs/META-WHATSAPP.md`.
 - Límite: sin URL fija, el webhook de Meta se rompe cada vez que el túnel rápido cambia de dirección. Los mensajes salientes y la verificación del número no dependen de eso.
+
+- Calendario elegido en Perfil: el selector lista los calendarios con permiso de escritura (cuenta incluida, porque los nombres se repiten) y `CalendarWriterImpl` usa el elegido; si ya no existe, cae al primer `@gmail.com`. Se agregó la opción "Predeterminado" para volver atrás. Un evento ya creado se queda en su calendario aunque cambies de calendario (Android no permite moverlo).
+- Desconectar WhatsApp en Perfil ahora avisa al backend (`DELETE /whatsapp`); antes solo olvidaba el número en la app.

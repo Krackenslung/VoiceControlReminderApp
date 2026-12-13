@@ -261,6 +261,7 @@ private fun ProfileRoute(nav: NavHostController, modifier: Modifier, show: (Stri
             text = {
                 Column {
                     if (list.isEmpty()) Text("No encontré calendarios con permiso de escritura. Revisa que tu cuenta de Google esté en el teléfono.")
+                    else TextButton({ vm.clearCalendar(); calendars = null }) { Text("Predeterminado (primer calendario de Gmail)") }
                     list.forEach { (id, name) ->
                         TextButton({ vm.setCalendar(id, name); calendars = null }) { Text(name) }
                     }

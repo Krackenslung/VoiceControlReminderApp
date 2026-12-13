@@ -37,6 +37,8 @@ import com.avisame.data.repo.WhatsappRepository
 import com.avisame.scheduling.AlertSchedulerImpl
 import com.avisame.ui.profile.ProfileActions
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -92,7 +94,7 @@ class AppContainer(val context: Context) {
     }
 
     val scheduler: AlertScheduler = AlertSchedulerImpl(context)
-    val calendar: CalendarWriter = CalendarWriterImpl(context)
+    val calendar: CalendarWriter = CalendarWriterImpl(context) { settings.current().calendarId }
     val remote: RemoteReminders = RetrofitRemoteReminders(waApi, BuildConfig.APP_API_KEY, ::getDeviceId)
 
     val reminders = RoomReminderRepository(db.reminders(), db.alerts(), settings, scheduler, calendar, remote, logger)
@@ -101,7 +103,15 @@ class AppContainer(val context: Context) {
     val parseService = ParseService(parser)
     val drafts = DraftHolder()
     val whatsapp: WhatsappRepository = RetrofitWhatsappRepository(waApi, BuildConfig.APP_API_KEY, ::getDeviceId)
-    val profileActions = object : ProfileActions {}
+    val profileActions = object : ProfileActions {
+        override suspend fun calendars(): List<Pair<Long, String>> =
+            withContext(Dispatchers.IO) { calendar.writableCalendars().map { it.id to it.label } }
+
+        // Tell the backend too: otherwise it keeps sending WhatsApp messages to a number the user disconnected.
+        override suspend fun disconnectWhatsapp() {
+            whatsapp.disconnect()
+        }
+    }
 }
 
 class AvisameApp : Application() {

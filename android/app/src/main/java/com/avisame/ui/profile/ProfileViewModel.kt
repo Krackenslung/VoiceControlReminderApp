@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Hooks implemented by later phases (calendar list, WhatsApp disconnect). */
+/** Things Perfil needs from the system: the calendars to choose from and telling the backend about WhatsApp. */
 interface ProfileActions {
     suspend fun disconnectWhatsapp() {}
     suspend fun calendars(): List<Pair<Long, String>> = emptyList()
@@ -32,6 +32,8 @@ class ProfileViewModel(
     fun setQuietStart(min: Int) = viewModelScope.launch { settings.setQuietHours(state.value.quietHours.copy(startMinutes = min)) }
     fun setQuietEnd(min: Int) = viewModelScope.launch { settings.setQuietHours(state.value.quietHours.copy(endMinutes = min)) }
     fun setCalendar(id: Long, name: String) = viewModelScope.launch { settings.setCalendar(id, name) }
+    /** Back to the default calendar (first writable @gmail.com one). */
+    fun clearCalendar() = viewModelScope.launch { settings.setCalendar(null, null) }
 
     suspend fun calendars() = actions.calendars()
 

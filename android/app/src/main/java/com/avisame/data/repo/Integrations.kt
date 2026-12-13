@@ -13,6 +13,8 @@ interface AlertScheduler {
 interface CalendarWriter {
     /** True when an event can really be written: calendar permission granted and a writable calendar exists. */
     fun isAvailable(): Boolean
+    /** Calendars where an event can be created, for the picker in Perfil. */
+    fun writableCalendars(): List<com.avisame.calendar.CalendarInfo> = emptyList()
     /** Creates or updates the event. Returns its id, or null if there is no permission/calendar. */
     suspend fun upsert(reminder: Reminder, existingEventId: Long?): Long?
     suspend fun delete(eventId: Long)
