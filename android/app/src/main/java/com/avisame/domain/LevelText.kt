@@ -31,7 +31,8 @@ object LevelText {
     }
 
     /** One line per channel for 03 · Confirmar: title + detail. */
-    data class ChannelLine(val channel: Channel, val title: String, val detail: String)
+    /** [active] is false when the channel is configured but nothing will go through it (e.g. WhatsApp not connected). */
+    data class ChannelLine(val channel: Channel, val title: String, val detail: String, val active: Boolean = true)
 
     fun channelLines(dueAt: Long, c: LevelConfig, plan: List<PlannedAlert>, whatsappConnected: Boolean): List<ChannelLine> {
         val lines = mutableListOf<ChannelLine>()
@@ -54,7 +55,7 @@ object LevelText {
                 sends.isEmpty() -> "Sin mensajes pendientes"
                 else -> "${Fmt.plural(sends.size, "mensaje", "mensajes")}: ${Fmt.joinY(sends.map { Fmt.shortTime(it.at) })} ${ampm(sends.last().at)}"
             }
-            lines += ChannelLine(Channel.WHATSAPP, "WhatsApp", detail)
+            lines += ChannelLine(Channel.WHATSAPP, "WhatsApp", detail, active = whatsappConnected && sends.isNotEmpty())
         }
         if (c.calendar) lines += ChannelLine(Channel.CALENDAR, "Google Calendar", "Evento creado en tu calendario")
         return lines

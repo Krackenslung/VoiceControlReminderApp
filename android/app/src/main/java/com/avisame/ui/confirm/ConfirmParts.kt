@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -77,8 +78,10 @@ fun Channel.style(): ChannelStyle = when (this) {
 fun ChannelList(
     lines: List<LevelText.ChannelLine>,
     modifier: Modifier = Modifier,
-    trailing: @Composable (LevelText.ChannelLine) -> Unit = {
-        Icon(Icons.Outlined.Check, null, Modifier.size(18.dp), tint = AvisameColors.Green)
+    trailing: @Composable (LevelText.ChannelLine) -> Unit = { line ->
+        // A check means "this will reach you". Show an info icon when the channel is configured but inactive.
+        if (line.active) Icon(Icons.Outlined.Check, "Activo", Modifier.size(18.dp), tint = AvisameColors.Green)
+        else Icon(Icons.Outlined.Info, "No activo", Modifier.size(18.dp), tint = AvisameColors.TextSecondary)
     },
 ) {
     AvisameCard(modifier.fillMaxWidth()) {
