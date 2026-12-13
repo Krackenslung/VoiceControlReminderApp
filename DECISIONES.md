@@ -81,3 +81,10 @@ Decisiones que tomó Claude Code al construir el proyecto, para no detenerse a p
 - Gemini llegó a tardar 28–43 s por frase (saturación del servicio) y el límite de 15 s de CLAUDE.md dejaba a los participantes en el formulario manual. El límite del backend sube a 45 s y es configurable con `GEMINI_TIMEOUT_MS`; sigue regresando 504 al pasarse.
 - La app espera hasta 60 s (lectura), más que el backend, para ver su respuesta en vez de rendirse antes. Un `SocketTimeoutException` ahora se registra como `TIMEOUT` (antes `NETWORK`), para no ensuciar el análisis de errores de IA.
 - Costo: con Gemini lento, el participante puede esperar hasta ~45 s con "Entendiendo tu recordatorio…". Esa latencia queda en `parseLatencyMs`.
+
+## Cambio · Paso de Xiaomi en la pantalla 00 (12 dic 2026)
+- Prueba con un Black Shark (MIUI 13, Android 12): con el teléfono bloqueado, MIUI rechazaba abrir `AlarmActivity` (`Permission Denied Activity KeyguardLocked`) porque el permiso propio "Mostrar en pantalla de bloqueo" (app op `10020`) estaba en "ignorar". Con ese permiso concedido la alarma despertó la pantalla y sonó. "Mostrar ventanas emergentes en segundo plano" ya venía permitido por defecto.
+- Se agrega a 00 una tarjeta "Pantalla de bloqueo (Xiaomi)" que solo aparece en MIUI/HyperOS. MIUI se detecta por la presencia de `com.miui.securitycenter` (declarado en `<queries>`) o por la marca (xiaomi, redmi, poco, blackshark): Black Shark se reporta como `blackshark`, no como Xiaomi.
+- El botón abre el editor de permisos de MIUI para la app (`miui.intent.action.APP_PERM_EDITOR`) y, si no existe en ese teléfono, los datos de la app.
+- El estado se lee por reflexión (`AppOpsManager.checkOpNoThrow(10020)`); si no se puede leer, la tarjeta sigue mostrando "Permitir". **No bloquea "Empezar"**: no es crítico porque la lectura depende de MIUI y no queremos atrapar a nadie por un falso negativo.
+- MIUI restablece estos permisos cuando se reinstala el APK: quien reciba un APK nuevo tendrá que volver a activarlo. Además, la pantalla 00 solo reaparece si falta un permiso crítico estándar, así que en un teléfono que ya hizo el onboarding la tarjeta no se vuelve a mostrar.

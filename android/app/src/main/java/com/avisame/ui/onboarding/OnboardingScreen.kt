@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Fullscreen
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.Icon
@@ -60,6 +61,7 @@ private fun AppPermission.icon(): ImageVector = when (this) {
     AppPermission.EXACT_ALARMS -> Icons.Outlined.Alarm
     AppPermission.FULL_SCREEN -> Icons.Outlined.Fullscreen
     AppPermission.BATTERY -> Icons.Outlined.BatteryChargingFull
+    AppPermission.XIAOMI_LOCKSCREEN -> Icons.Outlined.LockOpen
     AppPermission.CALENDAR -> Icons.Outlined.CalendarMonth
 }
 
@@ -77,7 +79,7 @@ fun OnboardingScreen(
 
     var name by rememberSaveable { mutableStateOf(initialName) }
 
-    val perms = AppPermission.entries.filter { Permissions.applies(it) }
+    val perms = AppPermission.entries.filter { Permissions.appliesTo(context, it) }
     val status = remember(tick) { perms.associateWith { Permissions.granted(context, it) } }
     val criticalOk = perms.filter { it.critical }.all { status[it] == true }
 
@@ -105,7 +107,10 @@ fun OnboardingScreen(
                             val runtime = Permissions.runtimePermissions(p)
                             if (runtime != null) launcher.launch(runtime)
                             else runCatching { settingsLauncher.launch(Permissions.settingsIntent(context, p)) }
-                                .onFailure { settingsLauncher.launch(Intent(android.provider.Settings.ACTION_SETTINGS)) }
+                                .onFailure {
+                                    runCatching { settingsLauncher.launch(Permissions.fallbackIntent(context)) }
+                                        .onFailure { settingsLauncher.launch(Intent(android.provider.Settings.ACTION_SETTINGS)) }
+                                }
                         }, contentColor = AvisameColors.Indigo)
                     }
                 }

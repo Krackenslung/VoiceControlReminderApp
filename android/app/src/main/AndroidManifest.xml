@@ -21,6 +21,8 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- Detects MIUI / HyperOS (Xiaomi, Redmi, POCO, Black Shark) to show the lock-screen permission step -->
+        <package android:name="com.miui.securitycenter" />
     </queries>
 
     <application
