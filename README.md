@@ -28,6 +28,15 @@ App de Android de recordatorios por voz. El usuario dicta lo que quiere recordar
    ```
 4. Compila y ejecuta la aplicación en el dispositivo/emulador.
 
+## Pruebas desde esta PC (PostgreSQL + backend + túnel)
+Alternativa sin VM: todo corre en tu PC y un túnel de Cloudflare da una URL https. Requiere PostgreSQL portable en `%USERPROFILE%visame-pg` (con `pgsql\` y `data\`), `cloudflared.exe` en `%USERPROFILE%visame-tunnel` y `backend\.env` con `DATABASE_URL` y `ADMIN_PASSWORD`.
+
+- **Arrancar todo:** doble clic en `scripts\start-all.cmd` (o `powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1`). Arranca PostgreSQL, el backend y el túnel, espera a que respondan e imprime la URL pública y la del panel. Es seguro repetirlo: lo que ya corre no se reinicia.
+- **La URL del túnel cambia cada vez que el túnel se reinicia** (por ejemplo al apagar la PC). El APK instalado queda apuntando a la URL vieja. Corre `scripts\start-all.ps1 -UpdateApp`: actualiza `android\local.properties`, compila debug y release, e instala el debug en el celular conectado. A los participantes hay que darles el APK nuevo.
+- **Apagar todo:** `scripts\stop-all.cmd` (PostgreSQL se detiene de forma limpia y conserva los datos; `-KeepPostgres` lo deja corriendo).
+- Los registros quedan en `%USERPROFILE%visame-logs`.
+- Si el script se lanza desde una terminal canalizada (`| algo`), la terminal puede quedar esperando porque los procesos heredan la tubería; ejecútalo directo o con doble clic.
+
 ## Despliegue (VM con Docker + HTTPS)
 Necesitas una VM Linux con Docker, un dominio (o subdominio) cuyo registro A apunte a la IP de la VM, y los puertos 80 y 443 abiertos en el firewall. Caddy consigue y renueva el certificado solo.
 
