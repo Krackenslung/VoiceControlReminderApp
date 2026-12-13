@@ -94,3 +94,10 @@ Decisiones que tomó Claude Code al construir el proyecto, para no detenerse a p
 - Motivo: `cloudflared` entrega las peticiones del túnel al backend desde 127.0.0.1, así que mirar solo la dirección del socket dejaría el panel público sin contraseña. Cloudflare siempre agrega sus cabeceras y un visitante remoto no puede quitarlas; la comprobación del `Host` evita ataques de DNS rebinding desde una página abierta en el navegador local.
 - Por el túnel, por Caddy/Docker o desde cualquier otra máquina sigue pidiendo `ADMIN_PASSWORD`. `ADMIN_LOCAL_NO_AUTH=false` desactiva el atajo. Si no hay `ADMIN_PASSWORD`, el panel solo es accesible desde la misma PC.
 - Limitación: cualquier persona con sesión en esta PC puede abrir el panel sin contraseña.
+
+## Cambio · Preparar WhatsApp para Meta real (12 dic 2026)
+- La versión de la Graph API deja de estar fija en `v19.0` (retirada): `WHATSAPP_API_VERSION`, por defecto `v26.0` (vigente desde el 29 jul 2026 según el changelog de Meta).
+- Los teléfonos se envían a Meta solo con dígitos (sin `+` ni espacios). En el webhook, el remitente se busca con las dos formas mexicanas (`52`+10 y `521`+10), porque las fuentes consultadas se contradicen sobre cuál usa Meta y no hay cuenta real para comprobarlo. Lo guardado en `devices.phone` no se cambia.
+- El error de Meta conserva su código (`err.code`) para distinguir destinatario no permitido, token vencido o plantilla no aprobada.
+- `npm run meta:check` revisa llaves, el número y el estado de las plantillas contra Meta sin mandar mensajes (necesita `WHATSAPP_WABA_ID` para las plantillas). La guía de configuración está en `docs/META-WHATSAPP.md`.
+- Límite: sin URL fija, el webhook de Meta se rompe cada vez que el túnel rápido cambia de dirección. Los mensajes salientes y la verificación del número no dependen de eso.

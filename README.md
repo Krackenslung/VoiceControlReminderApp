@@ -63,6 +63,9 @@ y compila `./gradlew assembleRelease` (o `assembleDebug`). El APK queda en `andr
 
 **Actualizar:** `git pull && docker compose up -d --build`.
 
+## WhatsApp real (Meta)
+El modo por defecto es simulado (`WHATSAPP_MODE=mock`, código `123456`). Para mandar mensajes reales sigue [docs/META-WHATSAPP.md](docs/META-WHATSAPP.md) y verifica con `cd backend && npm run meta:check`.
+
 ## Evaluación (app web + PostgreSQL)
 La app guarda cada evento de evaluación en Room y lo envía al backend (`POST /evaluation/events`), que lo guarda en PostgreSQL. Si no hay red, los eventos quedan en el teléfono y se envían al abrir la app o al registrar el siguiente evento. El envío es idempotente: reenviar no duplica.
 

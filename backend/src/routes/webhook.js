@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import crypto from 'crypto';
+import { phoneVariants, SQL_PHONE_DIGITS } from '../phone.js';
 
 export function webhookRouter({ config, db, whatsappService }) {
   const router = Router();
@@ -40,11 +41,15 @@ export function webhookRouter({ config, db, whatsappService }) {
         const phone = message.from;
         const text = message.text.body.trim().toLowerCase();
 
-        const device = db.prepare('SELECT device_id, opted_out FROM devices WHERE phone = ?').get(phone);
+        // Meta reports the sender as digits only, and for Mexico may use 521… while the app saved 52… (or the reverse).
+        const variants = phoneVariants(phone);
+        const device = variants.length
+          ? db.prepare(`SELECT device_id, opted_out FROM devices WHERE ${SQL_PHONE_DIGITS} IN (${variants.map(() => '?').join(',')})`).get(...variants)
+          : undefined;
 
         if (device) {
           if (text === 'baja') {
-            db.prepare('UPDATE devices SET opted_out = 1 WHERE phone = ?').run(phone);
+            db.prepare('UPDATE devices SET opted_out = 1 WHERE device_id = ?').run(device.device_id);
             await whatsappService.sendText(phone, "Listo. Ya no te enviaré mensajes. Puedes volver a conectarte desde la app.");
           }
           else if (!device.opted_out && (text === 'listo' || text === 'hecho' || text === 'ya')) {

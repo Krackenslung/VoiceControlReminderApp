@@ -1,3 +1,5 @@
+import { digitsOnly } from '../phone.js';
+
 export function createWhatsappService(config) {
   if (config.WHATSAPP_MODE === 'mock') {
     return {
@@ -17,9 +19,11 @@ export function createWhatsappService(config) {
   }
 
   // Real WhatsApp Cloud API
-  const baseUrl = `https://graph.facebook.com/v19.0/${config.WHATSAPP_PHONE_NUMBER_ID}/messages`;
+  const baseUrl = `https://graph.facebook.com/${config.WHATSAPP_API_VERSION}/${config.WHATSAPP_PHONE_NUMBER_ID}/messages`;
 
   const callApi = async (payload) => {
+    // Meta wants digits only (country code + number), no "+" or spaces.
+    payload = { ...payload, to: digitsOnly(payload.to) };
     const res = await fetch(baseUrl, {
       method: 'POST',
       headers: {
@@ -29,8 +33,14 @@ export function createWhatsappService(config) {
       body: JSON.stringify(payload)
     });
 
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error?.message || 'Unknown WhatsApp API error');
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const e = data.error ?? {};
+      // Keep Meta's error code: it tells apart "recipient not allowed", "template not approved", "expired token"...
+      const err = new Error(`${e.message || 'Unknown WhatsApp API error'}${e.code ? ` (code ${e.code})` : ''}`);
+      err.code = e.code;
+      throw err;
+    }
     return { message_id: data.messages[0].id };
   };
 

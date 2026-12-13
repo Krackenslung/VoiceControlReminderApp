@@ -17,6 +17,10 @@ const schema = z
     WHATSAPP_PHONE_NUMBER_ID: z.string().default(''),
     WHATSAPP_APP_SECRET: z.string().default(''),
     WHATSAPP_VERIFY_TOKEN: z.string().default(''),
+    // Graph API version used for WhatsApp. v19.0 was retired; v26.0 is current (Jul 2026).
+    WHATSAPP_API_VERSION: z.string().regex(/^v\d+\.\d+$/, 'must look like v26.0').default('v26.0'),
+    // WhatsApp Business Account id (only used by `npm run meta:check` to look at template status)
+    WHATSAPP_WABA_ID: z.string().default(''),
     WHATSAPP_TEMPLATE_REMINDER: z.string().default('recordatorio_avisame'),
     WHATSAPP_TEMPLATE_CODE: z.string().default('codigo_avisame'),
     WHATSAPP_TEMPLATE_LANG: z.string().default('es_MX'),
