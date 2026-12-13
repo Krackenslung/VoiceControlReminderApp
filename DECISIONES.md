@@ -88,3 +88,9 @@ Decisiones que tomó Claude Code al construir el proyecto, para no detenerse a p
 - El botón abre el editor de permisos de MIUI para la app (`miui.intent.action.APP_PERM_EDITOR`) y, si no existe en ese teléfono, los datos de la app.
 - El estado se lee por reflexión (`AppOpsManager.checkOpNoThrow(10020)`); si no se puede leer, la tarjeta sigue mostrando "Permitir". **No bloquea "Empezar"**: no es crítico porque la lectura depende de MIUI y no queremos atrapar a nadie por un falso negativo.
 - MIUI restablece estos permisos cuando se reinstala el APK: quien reciba un APK nuevo tendrá que volver a activarlo. Además, la pantalla 00 solo reaparece si falta un permiso crítico estándar, así que en un teléfono que ya hizo el onboarding la tarjeta no se vuelve a mostrar.
+
+## Cambio · Panel /admin sin contraseña desde la misma PC (12 dic 2026)
+- Pedido de Jesus: en local no debe pedir contraseña. Se considera "local" solo si la conexión viene de 127.0.0.1/::1, **no** trae cabeceras de proxy (`X-Forwarded-For`, `X-Real-Ip`, `Forwarded`, `Cf-Connecting-Ip`, `Cf-Ray`, `Cf-Visitor`) y el `Host` es `localhost`, `127.0.0.1` o `[::1]`.
+- Motivo: `cloudflared` entrega las peticiones del túnel al backend desde 127.0.0.1, así que mirar solo la dirección del socket dejaría el panel público sin contraseña. Cloudflare siempre agrega sus cabeceras y un visitante remoto no puede quitarlas; la comprobación del `Host` evita ataques de DNS rebinding desde una página abierta en el navegador local.
+- Por el túnel, por Caddy/Docker o desde cualquier otra máquina sigue pidiendo `ADMIN_PASSWORD`. `ADMIN_LOCAL_NO_AUTH=false` desactiva el atajo. Si no hay `ADMIN_PASSWORD`, el panel solo es accesible desde la misma PC.
+- Limitación: cualquier persona con sesión en esta PC puede abrir el panel sin contraseña.
