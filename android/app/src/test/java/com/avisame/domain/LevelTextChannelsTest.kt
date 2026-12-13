@@ -13,10 +13,10 @@ class LevelTextChannelsTest {
     private val now = ZonedDateTime.of(2026, 12, 12, 10, 0, 0, 0, zone).toInstant().toEpochMilli()
     private val due = now + 3 * 60 * 60 * 1000L
 
-    private fun lines(severity: Severity, whatsappConnected: Boolean): List<LevelText.ChannelLine> {
+    private fun lines(severity: Severity, whatsappConnected: Boolean, calendarAvailable: Boolean = true): List<LevelText.ChannelLine> {
         val cfg = LevelConfig.default(severity)
         val plan = AlertPlanner.plan(due, cfg, now, QuietHours(false), whatsappConnected, severity, zone)
-        return LevelText.channelLines(due, cfg, plan, whatsappConnected)
+        return LevelText.channelLines(due, cfg, plan, whatsappConnected, calendarAvailable)
     }
 
     @Test
@@ -42,5 +42,26 @@ class LevelTextChannelsTest {
     @Test
     fun `levels without whatsapp show no whatsapp line`() {
         assertTrue(lines(Severity.MEDIA, whatsappConnected = false).none { it.channel == Channel.WHATSAPP })
+    }
+
+    @Test
+    fun `calendar is not active without permission or a calendar`() {
+        val cal = lines(Severity.MEDIA, whatsappConnected = false, calendarAvailable = false).single { it.channel == Channel.CALENDAR }
+        assertFalse(cal.active)
+        assertEquals("Permite el acceso al calendario en Perfil para crear el evento", cal.detail)
+    }
+
+    @Test
+    fun `calendar is active when an event can be created`() {
+        val cal = lines(Severity.MEDIA, whatsappConnected = false, calendarAvailable = true).single { it.channel == Channel.CALENDAR }
+        assertTrue(cal.active)
+        assertEquals("Evento creado en tu calendario", cal.detail)
+    }
+
+    @Test
+    fun `an unavailable calendar does not affect the other channels`() {
+        lines(Severity.CRITICA, whatsappConnected = true, calendarAvailable = false)
+            .filter { it.channel != Channel.CALENDAR }
+            .forEach { assertTrue("${it.channel} should stay active", it.active) }
     }
 }

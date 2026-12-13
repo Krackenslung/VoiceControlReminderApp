@@ -11,6 +11,8 @@ interface AlertScheduler {
 
 /** Writes the reminder to the phone calendar (CalendarContract). */
 interface CalendarWriter {
+    /** True when an event can really be written: calendar permission granted and a writable calendar exists. */
+    fun isAvailable(): Boolean
     /** Creates or updates the event. Returns its id, or null if there is no permission/calendar. */
     suspend fun upsert(reminder: Reminder, existingEventId: Long?): Long?
     suspend fun delete(eventId: Long)
@@ -31,6 +33,7 @@ class NoOpAlertScheduler : AlertScheduler {
 }
 
 class NoOpCalendarWriter : CalendarWriter {
+    override fun isAvailable() = false
     override suspend fun upsert(reminder: Reminder, existingEventId: Long?): Long? = null
     override suspend fun delete(eventId: Long) = Unit
 }

@@ -48,6 +48,8 @@ class CalendarWriterImpl(private val context: Context) : CalendarWriter {
         return null
     }
 
+    override fun isAvailable(): Boolean = hasPermission() && runCatching { getDefaultCalendarId() }.getOrNull() != null
+
     override suspend fun upsert(reminder: Reminder, existingEventId: Long?): Long? {
         if (!hasPermission()) return null
 

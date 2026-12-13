@@ -34,7 +34,13 @@ object LevelText {
     /** [active] is false when the channel is configured but nothing will go through it (e.g. WhatsApp not connected). */
     data class ChannelLine(val channel: Channel, val title: String, val detail: String, val active: Boolean = true)
 
-    fun channelLines(dueAt: Long, c: LevelConfig, plan: List<PlannedAlert>, whatsappConnected: Boolean): List<ChannelLine> {
+    fun channelLines(
+        dueAt: Long,
+        c: LevelConfig,
+        plan: List<PlannedAlert>,
+        whatsappConnected: Boolean,
+        calendarAvailable: Boolean = true,
+    ): List<ChannelLine> {
         val lines = mutableListOf<ChannelLine>()
         if (c.alarm) {
             lines += ChannelLine(Channel.ALARM, "Alarma", "${Fmt.dayAndTime(dueAt)} · suena hasta que la apagues")
@@ -57,7 +63,10 @@ object LevelText {
             }
             lines += ChannelLine(Channel.WHATSAPP, "WhatsApp", detail, active = whatsappConnected && sends.isNotEmpty())
         }
-        if (c.calendar) lines += ChannelLine(Channel.CALENDAR, "Google Calendar", "Evento creado en tu calendario")
+        if (c.calendar) {
+            lines += if (calendarAvailable) ChannelLine(Channel.CALENDAR, "Google Calendar", "Evento creado en tu calendario")
+            else ChannelLine(Channel.CALENDAR, "Google Calendar", "Permite el acceso al calendario en Perfil para crear el evento", active = false)
+        }
         return lines
     }
 

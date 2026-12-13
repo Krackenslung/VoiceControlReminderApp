@@ -57,6 +57,8 @@ class ConfirmViewModel(
     private val reminders: ReminderRepository,
     private val logger: EventLogger,
     private val now: () -> Long = System::currentTimeMillis,
+    /** Whether the calendar event can really be created (permission + a writable calendar). */
+    private val calendarAvailable: () -> Boolean = { true },
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ConfirmState())
@@ -131,7 +133,7 @@ class ConfirmViewModel(
             val channels = if (due != null && sev != null) {
                 val cfg = current.level(sev)
                 val plan = AlertPlanner.plan(due, cfg, now(), current.quietHours, current.whatsappConnected, sev)
-                LevelText.channelLines(due, cfg, plan, current.whatsappConnected)
+                LevelText.channelLines(due, cfg, plan, current.whatsappConnected, calendarAvailable())
             } else emptyList()
             st.copy(channels = channels, pastDate = due != null && due <= now() && !isStaleAiTime(due))
         }

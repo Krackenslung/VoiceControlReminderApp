@@ -70,6 +70,7 @@ class RecordingScheduler : AlertScheduler {
 }
 
 class FakeCalendar : CalendarWriter {
+    override fun isAvailable() = true
     var nextId = 100L
     val events = mutableMapOf<Long, String>()
     override suspend fun upsert(reminder: Reminder, existingEventId: Long?): Long {

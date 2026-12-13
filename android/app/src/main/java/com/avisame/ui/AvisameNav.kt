@@ -188,7 +188,7 @@ private fun ListeningRoute(nav: NavHostController) {
 
 @Composable
 private fun ConfirmRoute(nav: NavHostController) {
-    val vm = appViewModel { c, _ -> ConfirmViewModel(c.drafts, c.settings, c.reminders, c.logger) }
+    val vm = appViewModel { c, _ -> ConfirmViewModel(c.drafts, c.settings, c.reminders, c.logger, calendarAvailable = c.calendar::isAvailable) }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(vm) { vm.saved.collect { nav.backToHomeWith("Recordatorio creado") } }
     ConfirmScreen(
