@@ -22,7 +22,6 @@ import com.avisame.data.repo.AlertScheduler
 import com.avisame.data.repo.CalendarWriter
 import com.avisame.data.repo.DraftHolder
 import com.avisame.data.repo.EvaluationRepository
-import com.avisame.data.repo.FakeWhatsappRepository
 import com.avisame.data.repo.NoOpAlertScheduler
 import com.avisame.data.repo.NoOpCalendarWriter
 import com.avisame.data.repo.NoOpRemoteReminders
@@ -31,9 +30,9 @@ import com.avisame.data.repo.ReminderParser
 import com.avisame.data.repo.RemoteReminders
 import com.avisame.data.repo.RetrofitRemoteReminders
 import com.avisame.data.repo.RetrofitReminderParser
-import com.avisame.data.repo.RetrofitWhatsappRepository
+import com.avisame.data.repo.RetrofitTelegramRepository
 import com.avisame.data.repo.RoomReminderRepository
-import com.avisame.data.repo.WhatsappRepository
+import com.avisame.data.repo.TelegramRepository
 import com.avisame.scheduling.AlertSchedulerImpl
 import com.avisame.ui.profile.ProfileActions
 import kotlinx.coroutines.CoroutineScope
@@ -72,7 +71,7 @@ class AppContainer(val context: Context) {
         .build()
 
     private val api = retrofit.create(AvisameApi::class.java)
-    private val waApi = retrofit.create(com.avisame.data.remote.WhatsappApi::class.java)
+    private val backendApi = retrofit.create(com.avisame.data.remote.BackendApi::class.java)
 
     private fun getDeviceId(): String {
         val prefs = context.getSharedPreferences("device_id_prefs", Context.MODE_PRIVATE)
@@ -95,21 +94,21 @@ class AppContainer(val context: Context) {
 
     val scheduler: AlertScheduler = AlertSchedulerImpl(context)
     val calendar: CalendarWriter = CalendarWriterImpl(context) { settings.current().calendarId }
-    val remote: RemoteReminders = RetrofitRemoteReminders(waApi, BuildConfig.APP_API_KEY, ::getDeviceId)
+    val remote: RemoteReminders = RetrofitRemoteReminders(backendApi, BuildConfig.APP_API_KEY, ::getDeviceId)
 
     val reminders = RoomReminderRepository(db.reminders(), db.alerts(), settings, scheduler, calendar, remote, logger)
 
     val parser: ReminderParser = RetrofitReminderParser(api, BuildConfig.APP_API_KEY, ::getDeviceId)
     val parseService = ParseService(parser)
     val drafts = DraftHolder()
-    val whatsapp: WhatsappRepository = RetrofitWhatsappRepository(waApi, BuildConfig.APP_API_KEY, ::getDeviceId)
+    val telegram: TelegramRepository = RetrofitTelegramRepository(backendApi, BuildConfig.APP_API_KEY, ::getDeviceId)
     val profileActions = object : ProfileActions {
         override suspend fun calendars(): List<Pair<Long, String>> =
             withContext(Dispatchers.IO) { calendar.writableCalendars().map { it.id to it.label } }
 
-        // Tell the backend too: otherwise it keeps sending WhatsApp messages to a number the user disconnected.
+        // Tell the backend too: otherwise it keeps sending Telegram messages to a chat the user disconnected.
         override suspend fun disconnectWhatsapp() {
-            whatsapp.disconnect()
+            telegram.disconnect()
         }
     }
 }

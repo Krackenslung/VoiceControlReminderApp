@@ -56,10 +56,9 @@ import com.avisame.ui.profile.ProfileViewModel
 import com.avisame.ui.profile.SystemStatus
 import com.avisame.ui.theme.AvisameColors
 import com.avisame.ui.theme.Dimens
-import com.avisame.ui.whatsapp.ConnectWhatsappScreen
-import com.avisame.ui.whatsapp.ConnectWhatsappViewModel
-import com.avisame.ui.whatsapp.VerifyNumberScreen
-import com.avisame.ui.whatsapp.VerifyNumberViewModel
+import com.avisame.ui.telegram.ConnectEvent
+import com.avisame.ui.telegram.ConnectTelegramScreen
+import com.avisame.ui.telegram.ConnectTelegramViewModel
 import com.avisame.voice.AndroidSpeechController
 import kotlinx.coroutines.launch
 
@@ -72,11 +71,9 @@ object Routes {
     const val DETAIL = "detail/{id}"
     const val PROFILE = "profile"
     const val LEVEL = "level/{severity}"
-    const val WHATSAPP = "whatsapp"
-    const val VERIFY = "whatsapp/verify/{phone}"
+    const val TELEGRAM = "telegram"
     fun detail(id: String) = "detail/$id"
     fun level(s: String) = "level/$s"
-    fun verify(phone: String) = "whatsapp/verify/${android.net.Uri.encode(phone)}"
 }
 
 @Composable
@@ -100,8 +97,7 @@ fun AvisameNav(startDestination: String, openReminderId: String? = null, overlay
             composable(Routes.CONFIRM) { ConfirmRoute(nav) }
             composable(Routes.DETAIL) { DetailRoute(nav, show) }
             composable(Routes.LEVEL) { LevelRoute(nav, show) }
-            composable(Routes.WHATSAPP) { ConnectRoute(nav) }
-            composable(Routes.VERIFY) { VerifyRoute(nav, show) }
+            composable(Routes.TELEGRAM) { ConnectRoute(nav, show) }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = Dimens.BottomNav + 24.dp))
         overlay()
@@ -242,7 +238,7 @@ private fun ProfileRoute(nav: NavHostController, modifier: Modifier, show: (Stri
     ProfileScreen(
         s = s, system = system,
         onName = vm::setName,
-        onWhatsapp = { nav.navigate(Routes.WHATSAPP) },
+        onWhatsapp = { nav.navigate(Routes.TELEGRAM) },
         onWhatsappDisconnect = vm::disconnectWhatsapp,
         onCalendar = {
             if (system.calendarPermission) scope.launch { calendars = vm.calendars() }
@@ -280,27 +276,31 @@ private fun LevelRoute(nav: NavHostController, show: (String) -> Unit) {
     LaunchedEffect(vm) { vm.done.collect { nav.popBackStack(); show("Nivel guardado") } }
     LevelEditScreen(
         state, { nav.popBackStack() }, vm::setNotifications, vm::addMinutes, vm::removeMinutes, vm::setAlarm, vm::setWhatsapp,
-        vm::setWhatsappMessages, vm::setWhatsappInterval, vm::setCalendar, { nav.navigate(Routes.WHATSAPP) }, vm::reset, vm::save,
+        vm::setWhatsappMessages, vm::setWhatsappInterval, vm::setCalendar, { nav.navigate(Routes.TELEGRAM) }, vm::reset, vm::save,
     )
 }
 
 @Composable
-private fun ConnectRoute(nav: NavHostController) {
-    val vm = appViewModel { c, _ -> ConnectWhatsappViewModel(c.whatsapp) }
-    val state by vm.state.collectAsStateWithLifecycle()
-    LaunchedEffect(vm) { vm.sent.collect { nav.navigate(Routes.verify(it)) } }
-    ConnectWhatsappScreen(state, { nav.popBackStack() }, vm::setCountry, vm::setNumber, vm::setConsent, vm::send)
-}
-
-@Composable
-private fun VerifyRoute(nav: NavHostController, show: (String) -> Unit) {
-    val vm = appViewModel { c, h -> VerifyNumberViewModel(h, c.whatsapp, c.settings) }
+private fun ConnectRoute(nav: NavHostController, show: (String) -> Unit) {
+    val context = LocalContext.current
+    val vm = appViewModel { c, _ -> ConnectTelegramViewModel(c.telegram, c.settings) }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(vm) {
-        vm.verified.collect {
-            if (!nav.popBackStack(Routes.WHATSAPP, inclusive = true)) nav.popBackStack()
-            show("WhatsApp conectado")
+        vm.events.collect { event ->
+            when (event) {
+                // Opens the Telegram app, or the browser page of the bot if Telegram is not installed.
+                is ConnectEvent.OpenUrl -> runCatching {
+                    context.startActivity(
+                        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(event.url))
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+                ConnectEvent.Linked -> {
+                    nav.popBackStack()
+                    show("Telegram conectado")
+                }
+            }
         }
     }
-    VerifyNumberScreen(state, { nav.popBackStack() }, vm::setCode, vm::resend, vm::verify)
+    ConnectTelegramScreen(state, { nav.popBackStack() }, vm::setConsent, vm::open, vm::reopen, vm::cancel)
 }

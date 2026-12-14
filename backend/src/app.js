@@ -1,11 +1,11 @@
 import express from 'express';
 import { auth } from './middleware/auth.js';
 import { parseRouter } from './routes/parse.js';
-import { whatsappRouter } from './routes/whatsapp.js';
-import { webhookRouter } from './routes/webhook.js';
+import { telegramRouter } from './routes/telegram.js';
 import { remindersRouter } from './routes/reminders.js';
 import { createParser } from './services/gemini.js';
-import { createWhatsappService } from './services/whatsapp.js';
+import { createTelegramService } from './services/telegram.js';
+import { createUpdateHandler, startTelegramPolling } from './services/telegramBot.js';
 import { evaluationRouter } from './routes/evaluation.js';
 import { adminRouter } from './routes/admin.js';
 import { startSenderJob } from './jobs/sender.js';
@@ -18,21 +18,13 @@ export function createApp({ config, db, services = {} }) {
   const app = express();
   app.disable('x-powered-by');
 
-  const whatsappService = services.whatsapp ?? createWhatsappService(config);
+  const telegramService = services.telegram ?? createTelegramService(config);
 
   app.get('/health', (_req, res) => res.json({ ok: true }));
 
   app.use(
-    express.json({
-      limit: '100kb',
-      verify: (req, _res, buf) => {
-        req.rawBody = buf; // Meta signs the exact bytes, not re-serialized JSON
-      },
-    })
+    express.json({ limit: '100kb' })
   );
-
-  // Webhook does not use standard auth
-  app.use('/webhook', webhookRouter({ config, db, whatsappService }));
 
   const evalStore = services.evalStore ?? null;
   // Evaluation dashboard: HTTP Basic auth with ADMIN_PASSWORD, not the app key
@@ -43,12 +35,16 @@ export function createApp({ config, db, services = {} }) {
 
   const parser = services.parser ?? createParser(config);
   app.use(parseRouter({ config, parser }));
-  app.use('/whatsapp', whatsappRouter({ config, db, whatsappService }));
+  app.use('/telegram', telegramRouter({ config, db, telegramService }));
   app.use('/reminders', remindersRouter({ config, db }));
   app.use('/evaluation', evaluationRouter({ evalStore }));
 
   if (process.env.NODE_ENV !== 'test') {
-    startSenderJob({ config, db, whatsappService });
+    startSenderJob({ config, db, telegramService });
+    // Telegram is read by long polling, so no public webhook URL is needed (the quick tunnel can change freely).
+    if (config.TELEGRAM_MODE === 'real') {
+      startTelegramPolling({ telegramService, handleUpdate: createUpdateHandler({ db, telegramService }) });
+    }
   }
 
   // eslint-disable-next-line no-unused-vars

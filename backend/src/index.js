@@ -16,5 +16,5 @@ if (config.DATABASE_URL) {
 const app = createApp({ config, db, services: { evalStore } });
 
 app.listen(config.PORT, () => {
-  console.log(`Avisame backend on :${config.PORT} (gemini=${config.GEMINI_MODE}, whatsapp=${config.WHATSAPP_MODE})`);
+  console.log(`Avisame backend on :${config.PORT} (gemini=${config.GEMINI_MODE}, telegram=${config.TELEGRAM_MODE})`);
 });

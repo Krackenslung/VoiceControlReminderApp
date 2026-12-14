@@ -157,7 +157,7 @@ private fun SettingsPreview() = AvisameTheme {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionLabel("Conexiones")
         SettingsGroup {
-            SettingRow("WhatsApp", icon = Icons.AutoMirrored.Outlined.Chat) { StatusPill("Conectado") }
+            SettingRow("Telegram", icon = Icons.AutoMirrored.Outlined.Chat) { StatusPill("Conectado") }
             SettingRow("Alarma", icon = Icons.Outlined.Alarm, subtitle = "Suena con el cel bloqueado") { AvisameSwitch(on, { on = it }) }
             SettingRow("Horario silencioso", icon = Icons.Outlined.DarkMode) { Stepper(n, { n = it }, 0, 5) }
         }

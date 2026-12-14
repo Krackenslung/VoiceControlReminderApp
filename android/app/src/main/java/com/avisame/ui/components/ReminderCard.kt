@@ -74,7 +74,7 @@ fun ReminderCard(
 private fun ReminderCardPreview() = AvisameTheme {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ReminderCard("Junta con el equipo", "Hoy · 4:00 PM", "2 notificaciones", Severity.MEDIA, false)
-        ReminderCard("Pagar la renta", "Vie 20 nov · 9:00 AM", "Alarma + WhatsApp", Severity.CRITICA, false)
+        ReminderCard("Pagar la renta", "Vie 20 nov · 9:00 AM", "Alarma + Telegram", Severity.CRITICA, false)
         ReminderCard("Entregar proyecto de ética", "Mié 18 nov · 11:59 PM", "Completado", Severity.ALTA, true)
     }
 }

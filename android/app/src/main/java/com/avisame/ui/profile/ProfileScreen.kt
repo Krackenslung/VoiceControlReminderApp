@@ -87,7 +87,7 @@ fun ProfileScreen(
 
         Section("Conexiones")
         SettingsGroup {
-            SettingRow("WhatsApp", icon = Icons.AutoMirrored.Outlined.Chat, onClick = if (s.whatsappConnected) ({ dialog = "wa" }) else onWhatsapp) {
+            SettingRow("Telegram", icon = Icons.AutoMirrored.Outlined.Chat, onClick = if (s.whatsappConnected) ({ dialog = "wa" }) else onWhatsapp) {
                 if (s.whatsappConnected) StatusPill("Conectado") else Chevron()
             }
             SettingRow(
@@ -138,8 +138,8 @@ fun ProfileScreen(
         "qend" -> TimePickerDialogM3(LocalTime.of(s.quietHours.endMinutes / 60, s.quietHours.endMinutes % 60), { dialog = null }) { onQuietEnd(it.hour * 60 + it.minute); dialog = null }
         "wa" -> AlertDialog(
             onDismissRequest = { dialog = null },
-            title = { Text("WhatsApp conectado") },
-            text = { Text("Recibes recordatorios en ${s.whatsappPhone ?: "tu número"}. ¿Quieres desconectarlo?") },
+            title = { Text("Telegram conectado") },
+            text = { Text("Recibes recordatorios en Telegram${s.whatsappPhone?.takeIf { it.startsWith("@") }?.let { " ($it)" } ?: ""}. ¿Quieres desconectarlo?") },
             confirmButton = { TextButton({ onWhatsappDisconnect(); dialog = null }) { Text("Desconectar", color = AvisameColors.Danger) } },
             dismissButton = { TextButton({ dialog = null }) { Text("Cerrar") } },
             containerColor = AvisameColors.Card,

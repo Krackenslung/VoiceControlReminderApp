@@ -1,49 +1,45 @@
 package com.avisame.data.repo
 
-import com.avisame.data.remote.PhoneRequest
 import com.avisame.data.remote.RemindersRequest
-import com.avisame.data.remote.VerifyRequest
-import com.avisame.data.remote.WhatsappApi
+import com.avisame.data.remote.BackendApi
 
-class RetrofitWhatsappRepository(
-    private val api: WhatsappApi,
+class RetrofitTelegramRepository(
+    private val api: BackendApi,
     private val appKey: String,
     private val deviceId: () -> String
-) : WhatsappRepository {
+) : TelegramRepository {
 
-    override suspend fun startVerification(phone: String): WaResult {
+    override suspend fun startLink(): LinkStart {
         return try {
-            val response = api.verifyStart(appKey, deviceId(), PhoneRequest(phone))
-            if (response.isSuccessful) WaResult.Ok
-            else WaResult.Error("API_ERROR")
+            val response = api.linkStart(appKey, deviceId())
+            val body = response.body()
+            if (response.isSuccessful && body != null) LinkStart.Ready(body.url)
+            else LinkStart.Error("API_ERROR")
         } catch (e: Exception) {
-            WaResult.Error("NETWORK")
+            LinkStart.Error("NETWORK")
         }
     }
 
-    override suspend fun checkCode(phone: String, code: String): WaResult {
+    override suspend fun linkStatus(): LinkStatus? {
         return try {
-            val response = api.verifyCheck(appKey, deviceId(), VerifyRequest(phone, code))
-            if (response.isSuccessful) WaResult.Ok
-            else WaResult.Error("API_ERROR")
+            val response = api.linkStatus(appKey, deviceId())
+            val body = response.body()
+            if (response.isSuccessful && body != null) LinkStatus(body.linked, body.username) else null
         } catch (e: Exception) {
-            WaResult.Error("NETWORK")
+            null
         }
     }
 
-    override suspend fun disconnect(): WaResult {
+    override suspend fun disconnect(): Boolean {
         return try {
-            val response = api.disconnect(appKey, deviceId())
-            if (response.isSuccessful) WaResult.Ok
-            else WaResult.Error("API_ERROR")
+            api.disconnect(appKey, deviceId()).isSuccessful
         } catch (e: Exception) {
-            WaResult.Error("NETWORK")
+            false
         }
     }
 }
-
 class RetrofitRemoteReminders(
-    private val api: WhatsappApi,
+    private val api: BackendApi,
     private val appKey: String,
     private val deviceId: () -> String
 ) : RemoteReminders {

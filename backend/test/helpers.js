@@ -10,9 +10,7 @@ export function makeApp(overrides = {}, services = {}) {
   const config = loadConfig({
     APP_API_KEY: APP_KEY,
     GEMINI_MODE: 'mock',
-    WHATSAPP_MODE: 'mock',
-    WHATSAPP_VERIFY_TOKEN: 'verify-me',
-    WHATSAPP_APP_SECRET: 'app-secret',
+    TELEGRAM_MODE: 'mock',
     ...overrides,
   });
   const db = openDb(':memory:');

@@ -146,7 +146,7 @@ class RoomReminderRepository(
         }
     }
 
-    /** Completed by answering "listo" on WhatsApp; also retries WhatsApp syncs that failed. */
+    /** Completed by answering "listo" on Telegram; also retries Telegram syncs that failed. */
     override suspend fun syncRemoteStatuses() {
         val pending = reminderDao.pending()
         if (pending.isEmpty()) return
@@ -226,7 +226,7 @@ class RoomReminderRepository(
 
     // ---- internals ----
 
-    /** Plans alerts from the reminder's snapshot, schedules local ones, writes calendar and syncs WhatsApp. */
+    /** Plans alerts from the reminder's snapshot, schedules local ones, writes calendar and syncs Telegram. */
     private suspend fun planAndSync(r: ReminderEntity, isNew: Boolean): ReminderEntity {
         val s = settings.current()
         val config = r.config()

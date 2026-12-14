@@ -99,7 +99,7 @@ class DetailViewModel(
             val alarm = alerts.filter { it.type == Channel.ALARM }
             if (r.levelConfig.alarm) out += ChannelStatus(Channel.ALARM, "Alarma", if (alarm.isEmpty()) "Sin programar" else "Suena hasta que la apagues", stateOf(alarm))
             val wa = alerts.filter { it.type == Channel.WHATSAPP }
-            if (r.levelConfig.whatsapp) out += ChannelStatus(Channel.WHATSAPP, "WhatsApp", if (wa.isEmpty()) "WhatsApp no conectado" else count(wa), stateOf(wa))
+            if (r.levelConfig.whatsapp) out += ChannelStatus(Channel.WHATSAPP, "Telegram", if (wa.isEmpty()) "Telegram no conectado" else count(wa), stateOf(wa))
             if (r.levelConfig.calendar) out += ChannelStatus(
                 Channel.CALENDAR, "Google Calendar",
                 if (r.calendarEventId != null) "Evento en tu calendario" else "Sin evento (revisa el permiso)",

@@ -11,7 +11,7 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "test": "vitest run",
-    "meta:check": "node scripts/meta-check.mjs"
+    "telegram:check": "node scripts/telegram-check.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

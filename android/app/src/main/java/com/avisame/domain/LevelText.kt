@@ -3,19 +3,19 @@ package com.avisame.domain
 /** Human texts generated from a [LevelConfig]. */
 object LevelText {
 
-    /** Short summary used in Perfil (05): "1 notificación", "Alarma + WhatsApp insistente". */
+    /** Short summary used in Perfil (05): "1 notificación", "Alarma + Telegram insistente". */
     fun short(c: LevelConfig): String {
         val parts = mutableListOf<String>()
         if (c.alarm) parts += "Alarma"
         else if (c.notifications > 0) {
             parts += if (c.whatsapp) "Notificaciones" else Fmt.plural(c.notifications, "notificación", "notificaciones")
         }
-        if (c.whatsapp) parts += if (c.whatsappMessages > 1) "WhatsApp insistente" else "WhatsApp"
+        if (c.whatsapp) parts += if (c.whatsappMessages > 1) "Telegram insistente" else "Telegram"
         if (parts.isEmpty()) return if (c.calendar) "Solo calendario" else "Sin avisos"
         return parts.joinToString(" + ")
     }
 
-    /** Longer summary used in Cambiar importancia (07): "Alarma + 3 WhatsApp + calendario". */
+    /** Longer summary used in Cambiar importancia (07): "Alarma + 3 Telegram + calendario". */
     fun long(c: LevelConfig): String {
         val parts = mutableListOf<String>()
         if (c.alarm) parts += "Alarma"
@@ -24,14 +24,14 @@ object LevelText {
             else if (c.whatsapp) "Notificaciones"
             else Fmt.plural(c.notifications, "notificación", "notificaciones")
         }
-        if (c.whatsapp) parts += "${c.whatsappMessages} WhatsApp"
+        if (c.whatsapp) parts += "${c.whatsappMessages} Telegram"
         if (c.calendar && parts.size >= 2) parts += "calendario"
         if (parts.isEmpty()) return if (c.calendar) "Solo calendario" else "Sin avisos"
         return parts.joinToString(" + ")
     }
 
     /** One line per channel for 03 · Confirmar: title + detail. */
-    /** [active] is false when the channel is configured but nothing will go through it (e.g. WhatsApp not connected). */
+    /** [active] is false when the channel is configured but nothing will go through it (e.g. Telegram not connected). */
     data class ChannelLine(val channel: Channel, val title: String, val detail: String, val active: Boolean = true)
 
     fun channelLines(
@@ -57,11 +57,11 @@ object LevelText {
         if (c.whatsapp) {
             val sends = plan.filter { it.type == Channel.WHATSAPP }.sortedBy { it.at }
             val detail = when {
-                !whatsappConnected -> "Conecta WhatsApp en Perfil para recibirlos"
+                !whatsappConnected -> "Conecta Telegram en Perfil para recibirlos"
                 sends.isEmpty() -> "Sin mensajes pendientes"
                 else -> "${Fmt.plural(sends.size, "mensaje", "mensajes")}: ${Fmt.joinY(sends.map { Fmt.shortTime(it.at) })} ${ampm(sends.last().at)}"
             }
-            lines += ChannelLine(Channel.WHATSAPP, "WhatsApp", detail, active = whatsappConnected && sends.isNotEmpty())
+            lines += ChannelLine(Channel.WHATSAPP, "Telegram", detail, active = whatsappConnected && sends.isNotEmpty())
         }
         if (c.calendar) {
             lines += if (calendarAvailable) ChannelLine(Channel.CALENDAR, "Google Calendar", "Evento creado en tu calendario")
@@ -85,7 +85,7 @@ object LevelText {
         if (c.alarm) parts += "alarma a las 9:00"
         if (c.whatsapp) {
             val times = (c.whatsappMessages - 1 downTo 0).map { hm(base - it * c.whatsappIntervalMin) }
-            parts += "WhatsApp a las " + Fmt.joinY(times)
+            parts += "Telegram a las " + Fmt.joinY(times)
         }
         if (c.calendar) parts += "evento en tu calendario"
         if (parts.isEmpty()) return "Con esta configuración no recibirás avisos."

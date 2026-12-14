@@ -114,14 +114,14 @@ fun LevelEditScreen(
                 SettingRow("Alarma", icon = Icons.Outlined.Alarm, subtitle = "Suena con el cel bloqueado") { AvisameSwitch(c.alarm, onAlarm) }
             }
 
-            Label("WhatsApp")
+            Label("Telegram")
             SettingsGroup {
                 SettingRow(
-                    "Mandar WhatsApp", icon = Icons.AutoMirrored.Outlined.Chat,
+                    "Mandar Telegram", icon = Icons.AutoMirrored.Outlined.Chat,
                     subtitle = if (!state.whatsappConnected) "Primero conecta tu número" else null,
                 ) { AvisameSwitch(c.whatsapp && state.whatsappConnected, onWhatsapp, enabled = state.whatsappConnected) }
                 if (!state.whatsappConnected) {
-                    LinkText("Conectar WhatsApp", onConnectWhatsapp, modifier = Modifier.padding(start = 54.dp, bottom = 8.dp))
+                    LinkText("Conectar Telegram", onConnectWhatsapp, modifier = Modifier.padding(start = 54.dp, bottom = 8.dp))
                 }
                 if (c.whatsapp && state.whatsappConnected) {
                     SettingRow("Mensajes") { Stepper(c.whatsappMessages, onWhatsappMessages, 1, 5) }

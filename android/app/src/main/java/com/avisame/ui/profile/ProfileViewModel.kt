@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Things Perfil needs from the system: the calendars to choose from and telling the backend about WhatsApp. */
+/** Things Perfil needs from the system: the calendars to choose from and telling the backend about Telegram. */
 interface ProfileActions {
     suspend fun disconnectWhatsapp() {}
     suspend fun calendars(): List<Pair<Long, String>> = emptyList()
@@ -40,6 +40,6 @@ class ProfileViewModel(
     fun disconnectWhatsapp() = viewModelScope.launch {
         runCatching { actions.disconnectWhatsapp() }
         settings.setWhatsapp(null, false)
-        _messages.send("WhatsApp desconectado")
+        _messages.send("Telegram desconectado")
     }
 }

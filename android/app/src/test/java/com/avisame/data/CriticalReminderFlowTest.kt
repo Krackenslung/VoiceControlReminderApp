@@ -28,7 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Flow: "Guardar" in screen 03 with a CRITICA reminder and WhatsApp connected.
+ * Flow: "Guardar" in screen 03 with a CRITICA reminder and Telegram connected.
  * Modules crossed: settings (DataStore) -> AlertPlanner -> Room (reminders + alerts)
  * -> AlertScheduler -> CalendarWriter -> RemoteReminders (backend) -> EvaluationRepository.
  */
@@ -84,7 +84,7 @@ class CriticalReminderFlowTest {
         // Scheduler: only local alerts (notifications + alarm), alarm exactly at dueAt
         assertEquals(3, scheduler.scheduled.size)
         assertEquals(due, scheduler.scheduled.values.single { it.type == "ALARM" }.scheduledAt)
-        // Backend: WhatsApp at 30 min intervals ending at dueAt
+        // Backend: Telegram at 30 min intervals ending at dueAt
         assertEquals(listOf(due - 60 * min, due - 30 * min, due), remote.sends[r.id]!!.sorted())
         // Calendar
         assertEquals("Pagar la renta", calendar.events[row.calendarEventId])
@@ -107,7 +107,7 @@ class CriticalReminderFlowTest {
         assertEquals(ReminderStatus.PENDIENTE, row.status)
         assertFalse(row.whatsappSynced)
         assertTrue(remote.sends[r.id] == null)
-        // Local alarm is still scheduled even though WhatsApp could not be synced
+        // Local alarm is still scheduled even though Telegram could not be synced
         assertTrue(scheduler.scheduled.values.any { it.type == "ALARM" && it.scheduledAt == due })
         assertEquals(3, alertDao.forReminder(r.id).count { it.type == "WHATSAPP" && it.state == "PROGRAMADO" })
         assertTrue(evalDao.events.value.any { it.type == "reminder_created" })

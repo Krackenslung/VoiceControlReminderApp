@@ -11,26 +11,29 @@ import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
-@Serializable data class PhoneRequest(val phone: String)
-@Serializable data class VerifyRequest(val phone: String, val code: String)
 @Serializable data class RemindersRequest(val id: String, val title: String, val dueAt: Long, val sends: List<Long>)
 
-interface WhatsappApi {
-    @POST("/whatsapp/verify/start")
-    suspend fun verifyStart(
-        @Header("X-App-Key") appKey: String,
-        @Header("X-Device-Id") deviceId: String,
-        @Body req: PhoneRequest
-    ): Response<Unit>
+/** Answer of POST /telegram/link/start: [url] opens the bot with a one-time code (t.me/<bot>?start=<code>). */
+@Serializable data class TelegramLinkResponse(val code: String, val botUsername: String, val url: String, val expiresAt: Long)
 
-    @POST("/whatsapp/verify/check")
-    suspend fun verifyCheck(
-        @Header("X-App-Key") appKey: String,
-        @Header("X-Device-Id") deviceId: String,
-        @Body req: VerifyRequest
-    ): Response<Unit>
+/** Answer of GET /telegram/link/status. */
+@Serializable data class TelegramStatusResponse(val linked: Boolean, val username: String? = null)
 
-    @DELETE("/whatsapp")
+/** Backend endpoints for Telegram linking and the reminders it sends. (Was WhatsappApi.) */
+interface BackendApi {
+    @POST("/telegram/link/start")
+    suspend fun linkStart(
+        @Header("X-App-Key") appKey: String,
+        @Header("X-Device-Id") deviceId: String
+    ): Response<TelegramLinkResponse>
+
+    @GET("/telegram/link/status")
+    suspend fun linkStatus(
+        @Header("X-App-Key") appKey: String,
+        @Header("X-Device-Id") deviceId: String
+    ): Response<TelegramStatusResponse>
+
+    @DELETE("/telegram")
     suspend fun disconnect(
         @Header("X-App-Key") appKey: String,
         @Header("X-Device-Id") deviceId: String

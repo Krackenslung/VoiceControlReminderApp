@@ -2,6 +2,8 @@
 
 App de Android de recordatorios por voz. El usuario dicta (o escribe) lo que quiere recordar. Gemini saca la tarea, la fecha, la hora y la importancia, y la app avisa con la insistencia de ese nivel: notificaciones, WhatsApp, alarma y Google Calendar.
 
+> **CAMBIO (13 dic 2026): Telegram reemplaza a WhatsApp.** Donde este documento diga WhatsApp / Meta / webhook / verificación por código, léelo como Telegram: bot de @BotFather, `TELEGRAM_MODE` + `TELEGRAM_BOT_TOKEN`, vinculación con enlace `t.me/<bot>?start=<codigo>` (no hay pantalla 09 ni código de 6 dígitos) y mensajes leídos por long polling (sin webhook). Endpoints: `POST /telegram/link/start`, `GET /telegram/link/status`, `DELETE /telegram` (en vez de `/whatsapp/*` y `/webhook`). Detalle y motivos en `DECISIONES.md`.
+
 ## Contexto (léelo antes de empezar)
 - Es el **proyecto de tesis** de Jesus Martin Gallardo (IT Step Academy, Tijuana, Seminario de Titulación). Título: *"Diseño, desarrollo y evaluación de una aplicación móvil de recordatorios por voz con inteligencia artificial que adapta la insistencia de los avisos según su urgencia"*.
 - **Fecha límite: 16 de diciembre de 2026.** Antes de esa fecha hay que probar la app con participantes y juntar datos. Prioriza que funcione y que registre los datos de evaluación por encima del pulido visual.

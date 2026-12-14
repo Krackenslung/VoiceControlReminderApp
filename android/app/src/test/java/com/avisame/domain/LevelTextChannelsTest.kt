@@ -23,7 +23,7 @@ class LevelTextChannelsTest {
     fun `whatsapp is not active when it is not connected`() {
         val wa = lines(Severity.CRITICA, whatsappConnected = false).single { it.channel == Channel.WHATSAPP }
         assertFalse(wa.active)
-        assertEquals("Conecta WhatsApp en Perfil para recibirlos", wa.detail)
+        assertEquals("Conecta Telegram en Perfil para recibirlos", wa.detail)
     }
 
     @Test

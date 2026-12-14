@@ -50,7 +50,7 @@ class AlertPlannerTest {
         assertEquals(dueAt - 30 * MINUTE, plan[0].at) // First notif
         assertEquals(dueAt, plan[1].at)               // Second notif
         assertEquals(Channel.WHATSAPP, plan[2].type)
-        assertEquals(dueAt, plan[2].at)               // WhatsApp at exactly the time
+        assertEquals(dueAt, plan[2].at)               // Telegram at exactly the time
     }
 
     @Test

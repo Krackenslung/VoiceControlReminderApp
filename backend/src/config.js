@@ -12,18 +12,10 @@ const schema = z
     GEMINI_MODEL: z.string().default('gemini-3.6-flash'),
     GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(45000),
     GEMINI_MODE: z.enum(['real', 'mock']).default('mock'),
-    WHATSAPP_MODE: z.enum(['real', 'mock']).default('mock'),
-    WHATSAPP_TOKEN: z.string().default(''),
-    WHATSAPP_PHONE_NUMBER_ID: z.string().default(''),
-    WHATSAPP_APP_SECRET: z.string().default(''),
-    WHATSAPP_VERIFY_TOKEN: z.string().default(''),
-    // Graph API version used for WhatsApp. v19.0 was retired; v26.0 is current (Jul 2026).
-    WHATSAPP_API_VERSION: z.string().regex(/^v\d+\.\d+$/, 'must look like v26.0').default('v26.0'),
-    // WhatsApp Business Account id (only used by `npm run meta:check` to look at template status)
-    WHATSAPP_WABA_ID: z.string().default(''),
-    WHATSAPP_TEMPLATE_REMINDER: z.string().default('recordatorio_avisame'),
-    WHATSAPP_TEMPLATE_CODE: z.string().default('codigo_avisame'),
-    WHATSAPP_TEMPLATE_LANG: z.string().default('es_MX'),
+    // Telegram replaced WhatsApp (see DECISIONES.md). mock = no network, messages are only logged.
+    TELEGRAM_MODE: z.enum(['real', 'mock']).default('mock'),
+    // Token from @BotFather, e.g. 123456789:AA... (never in the APK, never in git)
+    TELEGRAM_BOT_TOKEN: z.string().default(''),
     DATABASE_URL: z.string().optional(),
     ADMIN_PASSWORD: z.string().min(8, 'ADMIN_PASSWORD must have at least 8 characters').optional(),
     // Panel /admin without password when opened from this same computer (not through the tunnel)
@@ -35,9 +27,11 @@ const schema = z
     if (c.GEMINI_MODE === 'real' && !c.GEMINI_API_KEY) {
       ctx.addIssue({ code: 'custom', path: ['GEMINI_API_KEY'], message: 'required when GEMINI_MODE=real' });
     }
-    if (c.WHATSAPP_MODE === 'real') {
-      for (const k of ['WHATSAPP_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN']) {
-        if (!c[k]) ctx.addIssue({ code: 'custom', path: [k], message: 'required when WHATSAPP_MODE=real' });
+    if (c.TELEGRAM_MODE === 'real') {
+      if (!c.TELEGRAM_BOT_TOKEN) {
+        ctx.addIssue({ code: 'custom', path: ['TELEGRAM_BOT_TOKEN'], message: 'required when TELEGRAM_MODE=real' });
+      } else if (!/^\d+:[\w-]{20,}$/.test(c.TELEGRAM_BOT_TOKEN)) {
+        ctx.addIssue({ code: 'custom', path: ['TELEGRAM_BOT_TOKEN'], message: 'does not look like a BotFather token (123456789:AA...)' });
       }
     }
   });

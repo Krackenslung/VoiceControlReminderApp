@@ -30,7 +30,7 @@ interface ReminderRepository {
     fun observeAlerts(reminderId: String): Flow<List<Alert>>
     suspend fun getReminder(id: String): Reminder?
 
-    /** Saves, schedules alerts, writes the calendar event and syncs WhatsApp sends. */
+    /** Saves, schedules alerts, writes the calendar event and syncs Telegram sends. */
     suspend fun create(draft: NewReminder): Reminder
     suspend fun edit(id: String, title: String, dueAt: Long)
     suspend fun changeSeverity(id: String, severity: Severity)
@@ -40,6 +40,6 @@ interface ReminderRepository {
     /** PENDIENTE → VENCIDO 2 h after dueAt. */
     suspend fun expireOverdue()
 
-    /** Re-reads statuses completed elsewhere (WhatsApp "listo"). */
+    /** Re-reads statuses completed elsewhere (Telegram "listo"). */
     suspend fun syncRemoteStatuses() {}
 }

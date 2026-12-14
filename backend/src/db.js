@@ -37,6 +37,20 @@ const migrations = [
    );
    CREATE INDEX idx_sends_pending ON sends(state, send_at);
    CREATE INDEX idx_devices_phone ON devices(phone);`,
+  // Telegram replaces WhatsApp: a device is linked to a Telegram chat through a one-time code
+  // (t.me/<bot>?start=<code>) instead of a phone number + SMS-style code.
+  `ALTER TABLE devices ADD COLUMN chat_id TEXT;
+   ALTER TABLE devices ADD COLUMN tg_username TEXT;
+   CREATE INDEX idx_devices_chat ON devices(chat_id);
+   CREATE TABLE telegram_links (
+     code TEXT PRIMARY KEY,
+     device_id TEXT NOT NULL,
+     expires_at INTEGER NOT NULL
+   );
+   DROP TABLE verifications;
+   ALTER TABLE sends RENAME COLUMN wa_message_id TO message_id;
+   -- numbers verified through WhatsApp mean nothing for Telegram: those devices must link again
+   UPDATE devices SET verified = 0;`,
 ];
 
 export function openDb(dbPath) {

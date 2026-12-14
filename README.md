@@ -1,6 +1,6 @@
 # Avisame
 
-App de Android de recordatorios por voz. El usuario dicta lo que quiere recordar, y Gemini saca la tarea, fecha, hora e importancia. La app avisa con notificaciones, alarma, calendario o WhatsApp según la importancia.
+App de Android de recordatorios por voz. El usuario dicta lo que quiere recordar, y Gemini saca la tarea, fecha, hora e importancia. La app avisa con notificaciones, alarma, calendario o Telegram según la importancia.
 
 ## Cómo correr el proyecto
 
@@ -45,12 +45,12 @@ Necesitas una VM Linux con Docker, un dominio (o subdominio) cuyo registro A apu
 3. `cp backend/.env.example backend/.env` y llena como mínimo:
    - `APP_API_KEY` (la misma que usa el APK) y `ADMIN_PASSWORD` (mínimo 8 caracteres).
    - `GEMINI_MODE=real` y `GEMINI_API_KEY`. (Sin llave: `GEMINI_MODE=mock`, solo para pruebas.)
-   - `WHATSAPP_MODE=mock` hasta que Meta apruebe las plantillas; luego `real` con sus llaves.
+   - `TELEGRAM_MODE=mock` hasta que tengas el bot; luego `real` con `TELEGRAM_BOT_TOKEN` (de @BotFather).
    - No hace falta tocar `DATABASE_URL`: `docker-compose.yml` la define hacia el contenedor de PostgreSQL.
 4. `docker compose up -d --build`
 5. Revisa: `curl https://<DOMAIN>/health` debe responder `{"ok":true}`; `docker compose logs -f backend` para ver errores.
 6. Panel de evaluación: `https://<DOMAIN>/admin/` (contraseña = `ADMIN_PASSWORD`).
-7. Webhook de Meta (cuando uses WhatsApp real): `https://<DOMAIN>/webhook` con tu `WHATSAPP_VERIFY_TOKEN`.
+7. Telegram no necesita webhook ni URL pública: el servidor lee los mensajes por *long polling*.
 
 **APK para los participantes:** en `android/local.properties` pon
 ```properties
@@ -59,13 +59,19 @@ avisame.appApiKey=<el mismo APP_API_KEY del servidor>
 ```
 y compila `./gradlew assembleRelease` (o `assembleDebug`). El APK queda en `android/app/build/outputs/apk/`. La llave va dentro del APK: es suficiente para un prototipo, pero no la reutilices en otros sistemas.
 
-**Respaldo:** los datos están en los volúmenes `pgdata` (evaluación) y `backend/data` (SQLite de WhatsApp). Antes del análisis final: `docker compose exec db pg_dump -U avisame avisame > evaluacion.sql`.
+**Respaldo:** los datos están en los volúmenes `pgdata` (evaluación) y `backend/data` (SQLite de Telegram: dispositivos vinculados y envíos). Antes del análisis final: `docker compose exec db pg_dump -U avisame avisame > evaluacion.sql`.
 
 **Actualizar:** `git pull && docker compose up -d --build`.
 
-## WhatsApp real (Meta)
-El modo por defecto es simulado (`WHATSAPP_MODE=mock`, código `123456`). Para mandar mensajes reales sigue [docs/META-WHATSAPP.md](docs/META-WHATSAPP.md) y verifica con `cd backend && npm run meta:check`.
+## Telegram (reemplazó a WhatsApp)
+El modo por defecto es simulado (`TELEGRAM_MODE=mock`): el servidor no llama a Telegram, solo imprime los mensajes, y la app "conecta" al instante. Para mandar mensajes reales:
 
+1. En Telegram habla con **@BotFather** → `/newbot` → elige nombre y usuario del bot. Te da un token (`123456789:AA...`).
+2. Pégalo en `backend/.env` como `TELEGRAM_BOT_TOKEN=...` (no lo subas a git ni lo pegues en chats) y pon `TELEGRAM_MODE=real`.
+3. Verifica: `cd backend && npm run telegram:check` (no manda mensajes; revisa el token, el bot y que no haya un webhook viejo).
+4. Reinicia el servidor. En la app: Perfil → Telegram → «Abrir Telegram» → pulsa **Iniciar** en el chat con el bot.
+
+Cada participante hace el paso 4 una vez. El bot solo puede escribirle a quien le dio Iniciar. Para dejar de recibir, el participante escribe `baja`; para marcar un recordatorio como hecho, escribe `listo`.
 ## Evaluación (app web + PostgreSQL)
 La app guarda cada evento de evaluación en Room y lo envía al backend (`POST /evaluation/events`), que lo guarda en PostgreSQL. Si no hay red, los eventos quedan en el teléfono y se envían al abrir la app o al registrar el siguiente evento. El envío es idempotente: reenviar no duplica.
 

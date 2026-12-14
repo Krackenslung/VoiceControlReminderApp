@@ -88,7 +88,7 @@ class RoomReminderRepositoryTest {
         assertEquals(1, alertDao.forReminder(old.id).count { it.type == "NOTIFICATION" && it.state == "PROGRAMADO" })
     }
 
-    /** Criterion 6: completing cancels the remaining alerts and the WhatsApp sends. */
+    /** Criterion 6: completing cancels the remaining alerts and the Telegram sends. */
     @Test
     fun completeCancelsRemainingAlerts() = runTest {
         settings.setWhatsapp("+526641234567", true)

@@ -20,12 +20,12 @@ interface CalendarWriter {
     suspend fun delete(eventId: Long)
 }
 
-/** Reminder sync with the backend (WhatsApp sends). */
+/** Reminder sync with the backend (Telegram sends). */
 interface RemoteReminders {
-    /** Replaces the pending WhatsApp sends. Returns true if the backend accepted it. */
+    /** Replaces the pending Telegram sends. Returns true if the backend accepted it. */
     suspend fun upsert(id: String, title: String, dueAt: Long, sends: List<Long>, isNew: Boolean): Boolean
     suspend fun delete(id: String): Boolean
-    /** Statuses as the backend sees them (COMPLETADO when answered "listo" on WhatsApp). */
+    /** Statuses as the backend sees them (COMPLETADO when answered "listo" on Telegram). */
     suspend fun statuses(ids: List<String>): Map<String, String>
 }
 

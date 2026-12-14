@@ -2,16 +2,16 @@ import cron from 'node-cron';
 
 const MAX_ATTEMPTS = 2; // first try + one retry
 
-/** Sends every due, pending WhatsApp reminder. Exported so tests can call it directly. */
-export async function runSender({ config, db, whatsappService, now = Date.now() }) {
+/** Sends every due, pending Telegram reminder. Exported so tests can call it directly. */
+export async function runSender({ config, db, telegramService, now = Date.now() }) {
   const pending = db
     .prepare(
-      `SELECT s.id AS send_id, s.reminder_id, s.attempts, r.title, r.due_at, d.phone, d.opted_out
+      `SELECT s.id AS send_id, s.reminder_id, s.attempts, r.title, r.due_at, d.chat_id, d.opted_out
        FROM sends s
        JOIN reminders r ON s.reminder_id = r.id
        JOIN devices d ON r.device_id = d.device_id
        WHERE (s.state = 'PENDIENTE' OR (s.state = 'ERROR' AND s.attempts < ?))
-         AND s.send_at <= ? AND d.verified = 1 AND r.status = 'PENDIENTE'`
+         AND s.send_at <= ? AND d.verified = 1 AND d.chat_id IS NOT NULL AND r.status = 'PENDIENTE'`
     )
     .all(MAX_ATTEMPTS, now);
 
@@ -28,8 +28,8 @@ export async function runSender({ config, db, whatsappService, now = Date.now() 
     });
 
     try {
-      const result = await whatsappService.sendReminder(send.phone, send.title, timeStr);
-      db.prepare(`UPDATE sends SET state = 'ENVIADO', sent_at = ?, wa_message_id = ? WHERE id = ?`).run(
+      const result = await telegramService.sendReminder(send.chat_id, send.title, timeStr);
+      db.prepare(`UPDATE sends SET state = 'ENVIADO', sent_at = ?, message_id = ? WHERE id = ?`).run(
         Date.now(),
         result.message_id,
         send.send_id
@@ -47,7 +47,7 @@ export async function runSender({ config, db, whatsappService, now = Date.now() 
 export function startSenderJob(deps) {
   let running = false;
   cron.schedule('* * * * *', async () => {
-    if (running) return; // don't overlap if Meta is slow
+    if (running) return; // don't overlap if Telegram is slow
     running = true;
     try {
       await runSender(deps);
