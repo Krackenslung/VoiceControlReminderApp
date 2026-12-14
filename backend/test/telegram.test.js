@@ -319,6 +319,16 @@ describe('Telegram Bot API client (real mode)', () => {
     expect(sent.text).toContain('09:00 a. m.');
   });
 
+  it('does not double the final dot when the time ends in "p.m."', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true, result: { message_id: 1 } }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const svc = createTelegramService(config);
+    await svc.sendReminder('1', 'Pagar la renta', '09:06 p.m.');
+    await svc.sendReminder('1', 'Pagar la renta', '21:06');
+    const texts = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).text.split('\n')[0]);
+    expect(texts).toEqual(['🔔 Recordatorio: Pagar la renta a las 09:06 p.m.', '🔔 Recordatorio: Pagar la renta a las 21:06.']);
+  });
+
   it('keeps Telegram error code and description', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ ok: false, error_code: 403, description: 'Forbidden: bot was blocked by the user' }) }));
     await expect(createTelegramService(config).sendText('1', 'x')).rejects.toMatchObject({ code: 403, message: expect.stringContaining('blocked') });

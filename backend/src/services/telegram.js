@@ -2,7 +2,9 @@
 // Same shape the rest of the backend already used: sendReminder / sendText, plus what linking needs.
 // A bot can only write to someone who pressed "Start", so the person is identified by chat_id, not by phone.
 
-const REMINDER_TEXT = (title, time) => `🔔 Recordatorio: ${title} a las ${time}.\nResponde «listo» cuando lo hayas hecho.`;
+// "09:06 p.m." already ends with a dot: don't add a second one.
+const REMINDER_TEXT = (title, time) =>
+  `🔔 Recordatorio: ${title} a las ${time}${/[.!?]$/.test(time) ? '' : '.'}\nResponde «listo» cuando lo hayas hecho.`;
 
 export function createTelegramService(config) {
   if (config.TELEGRAM_MODE === 'mock') {
