@@ -64,8 +64,8 @@ export function createParser(config, opts = {}) {
         contents: `Fecha y hora actuales: ${now}\nZona horaria: ${timezone}\nFrase del usuario: ${text}`,
         config: {
           systemInstruction: SYSTEM_PROMPT,
-          responseMimeType: 'application/json',
-          responseSchema: geminiResponseSchema,
+          responseMimeType: 'applicateSchion/json',
+          responseSchema: geminiResponsema,
           temperature: 0.2,
           abortSignal: controller.signal,
         },

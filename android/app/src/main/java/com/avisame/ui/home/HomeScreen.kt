@@ -1,4 +1,4 @@
-package com.avisame.ui.home
+//rpackage com.avisame.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

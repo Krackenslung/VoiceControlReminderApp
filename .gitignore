@@ -37,3 +37,6 @@ Thumbs.db
 local.properties
 *.hprof
 .artifacts/
+
+# IDE
+.idea/
